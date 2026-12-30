@@ -167,7 +167,8 @@ func execute(name, text string, data any) (string, error) {
 }
 
 // mergeVars merges maps, appends lists without duplicates, and lets the later
-// scalar win.
+// scalar win. A list entry with a name that is already present updates that
+// entry in place.
 func mergeVars(dst, src map[string]any) (map[string]any, error) {
 	out := map[string]any{}
 	for k, v := range dst {
@@ -197,6 +198,14 @@ func mergeVars(dst, src map[string]any) (map[string]any, error) {
 			}
 			list := slices.Clone(prev)
 			for _, e := range next {
+				if at := namedEntry(list, e); at >= 0 {
+					merged, err := mergeVars(list[at].(map[string]any), e.(map[string]any))
+					if err != nil {
+						return nil, fmt.Errorf("%s: %w", k, err)
+					}
+					list[at] = merged
+					continue
+				}
 				if !slices.ContainsFunc(list, func(x any) bool { return fmt.Sprint(x) == fmt.Sprint(e) }) {
 					list = append(list, e)
 				}
@@ -207,6 +216,19 @@ func mergeVars(dst, src map[string]any) (map[string]any, error) {
 		}
 	}
 	return out, nil
+}
+
+// namedEntry finds the list entry that has the same name as e, or -1.
+func namedEntry(list []any, e any) int {
+	entry, _ := e.(map[string]any)
+	name, ok := entry["name"]
+	if !ok {
+		return -1
+	}
+	return slices.IndexFunc(list, func(x any) bool {
+		m, ok := x.(map[string]any)
+		return ok && m["name"] == name
+	})
 }
 
 // renderVars resolves templates inside var strings.

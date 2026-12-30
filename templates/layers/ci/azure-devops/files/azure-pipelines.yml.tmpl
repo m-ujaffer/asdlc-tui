@@ -16,8 +16,9 @@ jobs:
 <%- range .V.ci.setup %>
           <% . %>
 <%- end %>
-          sh .devcontainer/install-tools.sh
+          mkdir -p "$HOME/.local/bin"
           export PATH="$HOME/.local/bin:$PATH"
+          TOOLS_DIR="$HOME/.local/bin" sh .devcontainer/install-tools.sh
           make setup
           make verify-all
           make audit-deps

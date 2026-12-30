@@ -237,6 +237,17 @@ files:
 	}
 }
 
+func TestNamedEntriesAreUpdated(t *testing.T) {
+	files, err := render(t, map[string]string{
+		"a": base + "vars: {env: [{name: A, value: 1, note: n}, {name: B, value: 2}, plain]}",
+		"b": "id: language/python\naxis: language\nvalue: python\nvars: {env: [{name: A, value: 3}, {name: C, value: 4}]}",
+	}, map[string]string{"a/files/x.tmpl": "<% json .V.env %>"}, nil)
+	want := `[{"name":"A","note":"n","value":3},{"name":"B","value":2},"plain",{"name":"C","value":4}]`
+	if err != nil || string(files["x"].Content) != want {
+		t.Errorf("got %s, %v", files["x"].Content, err)
+	}
+}
+
 func binding(requirement bool) *model.Binding {
 	b := &model.Binding{Model: model.SystemModel{ID: "m", Version: "1.0.0"}}
 	b.Component = model.Component{ID: "Demo", Exposes: []model.Interface{
@@ -291,6 +302,7 @@ func TestRenderErrors(t *testing.T) {
 		"line 1: did not find expected node content": {two("", merge), map[string]string{"a/files/x.yaml": "a", "b/files/x.yaml": "b: ["}},
 		"var v changes type":                         {two("vars: {v: 1}", "vars: {v: {a: 1}}"), nil},
 		"n: var v changes type":                      {two("vars: {n: {v: 1}}", "vars: {n: {v: [1]}}"), nil},
+		"env: var v changes type":                    {two("vars: {env: [{name: A, v: 1}]}", "vars: {env: [{name: A, v: [1]}]}"), nil},
 		"vars: v: ":                                  {two("vars: {v: ['<% .Nope %>']}", ""), nil},
 		"map has no entry":                           {two("", ""), map[string]string{"a/files/x.tmpl": "<% .V.none %>"}},
 		"unclosed action":                            {two("", ""), map[string]string{"a/files/x.tmpl": "<% if"}},

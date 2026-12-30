@@ -1,0 +1,14 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/airgapped-agent
+version: 1.0.0
+title: Local model server
+description: points agents at a model server inside the network
+axis: overlay
+order: 410
+when: { runtime: [self-hosted-airgapped], language: [python], component: [agent-service] }
+maturity: stable
+vars:
+  env:
+    - {name: LLM_BASE_URL, value: "http://vllm.internal:8000/v1", comment: "Local OpenAI-compatible model server, such as vLLM"}
+    - {name: LLM_MODEL, value: "local-model"}
