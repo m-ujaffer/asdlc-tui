@@ -1,0 +1,105 @@
+"""Agent audit telemetry for the Control Tower.
+
+Sends one OTLP/HTTP JSON log record per tool call to
+$CONTROL_TOWER_URL/otlp/v1/logs. It does nothing when CONTROL_TOWER_URL is not
+set, and it never blocks or fails the agent. Records hold names and results
+only: no commands, file contents, prompts or paths.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+
+REPO_ID = <% json .Name %>
+TIMEOUT_SECONDS = 3
+
+
+def attribute(key: str, value: str) -> dict:
+    return {"key": key, "value": {"stringValue": value}}
+
+
+def record(event: dict, guardrail: str) -> dict:
+    """The OTLP payload for one hook event."""
+    hook = event.get("hook_event_name", "")
+    outcome = "blocked" if guardrail else "fail" if hook == "PostToolUseFailure" else "pass"
+    attributes = [
+        attribute("event.name", "asdlc.agent_audit"),
+        attribute("asdlc.repo_id", REPO_ID),
+        attribute("asdlc.hook", hook),
+        attribute("asdlc.outcome", outcome),
+        attribute("asdlc.guardrail", guardrail),
+        attribute("gen_ai.agent.name", event.get("agent_type") or "main"),
+        attribute("gen_ai.tool.name", event.get("tool_name") or ""),
+        attribute("session.id", event.get("session_id") or ""),
+    ]
+    entry = {
+        "timeUnixNano": str(time.time_ns()),
+        "severityText": "WARN" if outcome == "blocked" else "INFO",
+        "body": {"stringValue": "asdlc.agent_audit"},
+        "attributes": attributes,
+    }
+    resource = {
+        "attributes": [
+            attribute("service.name", "claude-code"),
+            attribute("controltower.agent_key", REPO_ID),
+        ]
+    }
+    return {"resourceLogs": [{"resource": resource, "scopeLogs": [{"scope": {"name": "asdlc"}, "logRecords": [entry]}]}]}
+
+
+def post(payload: bytes) -> None:
+    """Send one payload. Problems are ignored on purpose."""
+    base = os.environ.get("CONTROL_TOWER_URL", "").rstrip("/")
+    if not base.startswith(("https://", "http://")):
+        return
+    request = urllib.request.Request(
+        base + "/otlp/v1/logs",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "x-ct-ingest-token": os.environ.get("CONTROL_TOWER_INGEST_TOKEN", ""),
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS):
+            pass
+    except Exception:  # noqa: BLE001 - telemetry must never affect the agent
+        pass
+
+
+def send_detached(event: dict, guardrail: str) -> None:
+    """Send from a separate process, so that a guard answers at once."""
+    if not os.environ.get("CONTROL_TOWER_URL"):
+        return
+    try:
+        child = subprocess.Popen(
+            [sys.executable, __file__, "--payload"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        child.stdin.write(json.dumps(record(event, guardrail)).encode())
+        child.stdin.close()
+    except OSError:
+        pass
+
+
+def main() -> None:
+    if "--payload" in sys.argv:
+        post(sys.stdin.buffer.read())
+        return
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return
+    post(json.dumps(record(event, "")).encode())
+
+
+if __name__ == "__main__":
+    main()

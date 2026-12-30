@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: tower/connected
+version: 1.0.0
+title: Connected
+description: registers through the Control Tower API
+axis: tower
+value: connected
+maturity: stable

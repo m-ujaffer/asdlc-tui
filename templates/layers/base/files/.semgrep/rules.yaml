@@ -1,0 +1,36 @@
+# Offline rules for problems that agents introduce most often.
+rules:
+  - id: python-dynamic-code
+    languages: [python]
+    severity: ERROR
+    message: Do not run text as code.
+    pattern-either: [{pattern: eval(...)}, {pattern: exec(...)}]
+  - id: python-shell-true
+    languages: [python]
+    severity: ERROR
+    message: Pass a list of arguments instead of a shell string.
+    pattern: "subprocess.$F(..., shell=True, ...)"
+  - id: python-tls-off
+    languages: [python]
+    severity: ERROR
+    message: Do not turn off certificate checks.
+    pattern: "$F(..., verify=False, ...)"
+  - id: js-dynamic-code
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Do not run text as code.
+    pattern-either: [{pattern: eval(...)}, {pattern: new Function(...)}]
+  - id: js-raw-html
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Raw HTML allows script injection. Render text, or sanitize it first.
+    pattern-either:
+      - pattern: "<$EL dangerouslySetInnerHTML={...} />"
+      - pattern: "$X.innerHTML = $Y"
+  - id: js-token-in-storage
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Browser storage is readable by any script. Use an HttpOnly cookie.
+    pattern-either:
+      - pattern: "localStorage.setItem(\"=~/(token|secret|password)/i\", ...)"
+      - pattern: "sessionStorage.setItem(\"=~/(token|secret|password)/i\", ...)"

@@ -1,0 +1,14 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/helm
+version: 1.0.0
+title: Helm chart
+description: Deployment with probes, limits and network policy
+axis: overlay
+maturity: stable
+when:
+  runtime: [containerized-k8s, self-hosted-airgapped, hybrid]
+  component: [agent-service, mcp-server, orchestrator, api-service, web-ui]
+vars:
+  directories:
+    - {path: infra/helm/, purpose: Helm chart}

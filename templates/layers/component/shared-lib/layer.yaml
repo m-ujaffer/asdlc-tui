@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/shared-lib
+version: 1.0.0
+title: Shared library
+description: SDK, contracts or schemas
+axis: component
+value: shared-lib
+maturity: stable

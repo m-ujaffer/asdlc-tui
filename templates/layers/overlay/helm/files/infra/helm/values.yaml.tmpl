@@ -1,0 +1,20 @@
+image:
+  repository: registry.example.com/<% .Name %>
+  # Deploy by digest. The pipeline sets it.
+  digest: ""
+  tag: "0.1.0"
+replicas: <% if eq .Spec.Quality.Tier "poc" %>1<% else %>2<% end %>
+port: <% .V.port %>
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { memory: 512Mi }
+# Plain settings. Names are listed in .env.example.
+env:
+  DEPLOYMENT_ENVIRONMENT: <% .Spec.Tower.Environment %>
+  CONTROL_TOWER_URL: <% json .Spec.Tower.URL %>
+# Name of an existing Secret whose keys become environment variables.
+existingSecret: ""
+networkPolicy:
+  enabled: true
+  # Destinations outside the cluster. Empty means none.
+  egressCIDRs: []

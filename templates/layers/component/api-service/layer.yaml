@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/api-service
+version: 1.0.0
+title: API service
+description: REST or gRPC backend, or a microservice
+axis: component
+value: api-service
+maturity: stable

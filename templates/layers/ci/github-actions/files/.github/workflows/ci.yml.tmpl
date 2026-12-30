@@ -1,0 +1,81 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+<% indent 6 .V.ci.github_setup %>
+      - name: Shared tools
+        run: TOOLS_DIR=/usr/local/bin sh .devcontainer/install-tools.sh
+      - run: make setup
+      - run: make verify-all
+      - run: make audit-deps
+      - name: Commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for commit in $(git rev-list "$BASE..$HEAD"); do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            scripts/hooks/commit_msg.sh "$RUNNER_TEMP/message"
+          done
+      - name: Secrets in history
+        run: gitleaks git --redact --no-banner .
+<% if eq .Spec.Quality.Tier "enterprise-prod" %>
+  supply-chain:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+<%- if .V.container %>
+      - name: Build the image
+        run: docker build --tag <% .Name %>:ci .
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: <% .Name %>:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+<%- end %>
+      - name: Create the SBOM
+        uses: anchore/sbom-action@cbc38865ddc58538a945a03d89c790e960422bf2 # v0.24.4
+        with:
+<%- if .V.container %>
+          image: <% .Name %>:ci
+<%- else %>
+          path: .
+<%- end %>
+          format: spdx-json
+          artifact-name: sbom.spdx.json
+<% end %>
+  # Require only this job in the branch protection rules.
+  quality-gate:
+    if: always()
+    needs: [verify<% if eq .Spec.Quality.Tier "enterprise-prod" %>, supply-chain<% end %>]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the results
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = false

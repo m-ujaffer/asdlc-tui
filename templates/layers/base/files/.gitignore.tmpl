@@ -1,0 +1,23 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+.claude/settings.local.json
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
+
+# Build and test output
+<%- range .V.gitignore %>
+<% . %>
+<%- end %>

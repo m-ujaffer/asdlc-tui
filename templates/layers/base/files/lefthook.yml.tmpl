@@ -1,0 +1,38 @@
+# Installed by make setup. Governed file: update it with asdlc-init sync.
+min_version: 2.0.0
+
+pre-commit:
+  parallel: false
+  jobs:
+    - name: format
+      run: make -s format-check || { echo "Run make format"; exit 1; }
+    - name: typecheck and lint
+      run: make -s lint
+    - name: secrets
+      run: gitleaks git --staged --redact --no-banner .
+    - name: yaml and json
+      glob: "*.{yaml,yml,json}"
+      exclude:
+        - "infra/helm/**/templates/**"
+      run: <% .V.check_files %> {staged_files}
+
+commit-msg:
+  jobs:
+    - name: conventional commit
+      run: scripts/hooks/commit_msg.sh {1}
+
+pre-push:
+  jobs:
+    - name: protected branches
+      run: scripts/hooks/protect_branch.sh
+      use_stdin: true
+<%- if .V.signed_commits %>
+    - name: signed commits
+      run: scripts/hooks/check_signatures.sh
+<%- end %>
+    - name: tests
+      run: make -s test
+    - name: model
+      run: make -s verify-model
+    - name: static analysis
+      run: make -s security

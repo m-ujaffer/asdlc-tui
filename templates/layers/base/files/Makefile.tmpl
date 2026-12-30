@@ -1,0 +1,70 @@
+# The same targets exist in every repository, whatever the language.
+SHELL := /bin/sh
+.DEFAULT_GOAL := help
+
+.PHONY: help setup format format-check lint typecheck test verify-model security audit-deps build run verify-all
+
+help: ## List the targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-14s %s\n", $$1, $$2}'
+
+setup: ## Install dependencies and Git hooks
+<%- range .V.commands.setup %>
+	<% . %>
+<%- end %>
+	@if command -v lefthook >/dev/null 2>&1; then \
+		if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi; \
+	else echo "WARNING: lefthook is not installed, so Git hooks are not active."; fi
+
+format: ## Format all files
+<%- range .V.commands.format %>
+	<% . %>
+<%- end %>
+
+format-check: ## Check the format
+<%- range .V.commands.format_check %>
+	<% . %>
+<%- end %>
+
+typecheck: ## Check types
+<%- range .V.commands.typecheck %>
+	<% . %>
+<%- end %>
+
+lint: format-check typecheck ## Check format, lint rules and types
+<%- range .V.commands.lint %>
+	<% . %>
+<%- end %>
+
+test: ## Run tests with the coverage gate
+<%- range .V.commands.test %>
+	<% . %>
+<%- end %>
+
+verify-model: ## Compare code with model/
+<%- range .V.commands.verify_model %>
+	<% . %>
+<%- end %>
+
+security: ## Scan code and secrets, offline
+<%- range .V.commands.security %>
+	<% . %>
+<%- end %>
+	gitleaks dir . --redact --no-banner
+
+audit-deps: ## Check dependencies for known vulnerabilities, online
+<%- range .V.commands.audit_deps %>
+	<% . %>
+<%- end %>
+
+build: ## Build the deliverable
+<%- range .V.commands.build %>
+	<% . %>
+<%- end %>
+
+run: ## Run locally
+<%- range .V.commands.run %>
+	<% . %>
+<%- end %>
+
+verify-all: lint test verify-model security ## Everything a pull request must pass
+	@echo "All checks passed"

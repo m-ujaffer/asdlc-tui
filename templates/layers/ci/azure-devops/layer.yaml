@@ -1,0 +1,10 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: ci/azure-devops
+version: 1.0.0
+title: Azure DevOps
+description: pipeline and templates for Azure DevOps
+axis: ci
+value: azure-devops
+maturity: stable
+managed: [azure-pipelines.yml, .azuredevops/**]

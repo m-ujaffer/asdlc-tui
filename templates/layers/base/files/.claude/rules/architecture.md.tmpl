@@ -1,0 +1,15 @@
+---
+paths:
+  - "src/**"
+  - "model/**"
+  - "infra/**"
+---
+
+# Architecture constraints
+
+- This component belongs to the `<% .Spec.Repo.Domain %>` bounded context. Do not import code or read data stores of another context. Use its declared interface.
+- Expose only the interfaces listed under `exposes` in `model/component-slice.yaml`. Call only those listed under `consumes`.
+- A new dependency on a service needs an entry in `depends_on` first.
+- Only the listed `state_transitions` are allowed. Reject any other change of state.
+- Meet every entry in `nfrs`. If a change puts one at risk, say so in the pull request.
+- A decision that is costly to reverse needs an ADR. Use `/create-adr`.

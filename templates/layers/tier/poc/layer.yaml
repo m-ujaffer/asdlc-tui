@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: tier/poc
+version: 1.0.0
+title: Proof of concept
+description: fast iteration with the essential guardrails
+axis: tier
+value: poc
+maturity: stable

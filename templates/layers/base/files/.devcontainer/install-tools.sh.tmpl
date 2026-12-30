@@ -1,0 +1,39 @@
+#!/bin/sh
+# Installs the shared command line tools at pinned versions and checks their
+# published checksums. CI uses the same script.
+set -eu
+
+LEFTHOOK=2.3.3
+GITLEAKS=8.30.1
+
+case "$(uname -m)" in
+x86_64 | amd64) gitleaks_arch=x64 lefthook_arch=x86_64 ;;
+aarch64 | arm64) gitleaks_arch=arm64 lefthook_arch=arm64 ;;
+*) echo "Unsupported machine: $(uname -m)" >&2; exit 1 ;;
+esac
+
+target=${TOOLS_DIR:-/usr/local/bin}
+sudo=
+[ -w "$target" ] || sudo=sudo
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+
+# Usage: fetch <base url> <file> <checksum file>
+fetch() {
+	curl -fsSLO "$1/$2"
+	curl -fsSLO "$1/$3"
+	grep " $2\$" "$3" | sha256sum -c -
+}
+
+file="gitleaks_${GITLEAKS}_linux_${gitleaks_arch}.tar.gz"
+fetch "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS" "$file" "gitleaks_${GITLEAKS}_checksums.txt"
+tar -xzf "$file" gitleaks
+$sudo install -m 0755 gitleaks "$target/gitleaks"
+
+file="lefthook_${LEFTHOOK}_Linux_${lefthook_arch}"
+fetch "https://github.com/evilmartians/lefthook/releases/download/v$LEFTHOOK" "$file" lefthook_checksums.txt
+$sudo install -m 0755 "$file" "$target/lefthook"
+<% range .V.install_tools %>
+<% . %>
+<% end -%>

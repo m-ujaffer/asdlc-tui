@@ -1,0 +1,58 @@
+stages: [verify<% if eq .Spec.Quality.Tier "enterprise-prod" %>, supply-chain<% end %>]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+verify:
+  stage: verify
+  image: <% .V.ci.image %>
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+<%- range .V.ci.setup %>
+    - <% json . %>
+<%- end %>
+    - sh .devcontainer/install-tools.sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - make setup
+  script:
+    - make verify-all
+    - make audit-deps
+    - gitleaks git --redact --no-banner .
+    - |
+      if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        for commit in $(git rev-list "$CI_MERGE_REQUEST_DIFF_BASE_SHA..$CI_COMMIT_SHA"); do
+          git log -1 --format=%B "$commit" > /tmp/message
+          scripts/hooks/commit_msg.sh /tmp/message
+        done
+      fi
+<% if eq .Spec.Quality.Tier "enterprise-prod" %>
+<%- if .V.container %>
+image:
+  stage: supply-chain
+  image: docker:29
+  services: [docker:29-dind]
+  script:
+    - docker build --tag "$CI_PROJECT_NAME:ci" .
+    - docker save "$CI_PROJECT_NAME:ci" --output image.tar
+  artifacts: { paths: [image.tar], expire_in: 1 day }
+
+scan:
+  stage: supply-chain
+  needs: [image]
+  image: { name: "aquasec/trivy:0.77.0", entrypoint: [""] }
+  script:
+    - trivy image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+    - trivy image --input image.tar --format spdx-json --output sbom.spdx.json
+  artifacts: { paths: [sbom.spdx.json] }
+<%- else %>
+sbom:
+  stage: supply-chain
+  image: { name: "aquasec/trivy:0.77.0", entrypoint: [""] }
+  script:
+    - trivy fs --format spdx-json --output sbom.spdx.json .
+  artifacts: { paths: [sbom.spdx.json] }
+<%- end %>
+<% end -%>

@@ -1,0 +1,98 @@
+"""PreToolUse guard. Blocks actions that no agent may take in this repository.
+
+Exit code 0 lets the normal permission flow continue. Exit code 2 blocks the
+call, and the text on stderr tells the agent why. Any crash also blocks,
+because .claude/settings.json turns every other exit code into 2.
+
+This stops mistakes. It is not a sandbox: a program that the agent runs can
+still open files itself.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+from pathlib import Path, PurePosixPath
+
+AUTONOMY = <% json .Spec.Tower.Autonomy %>
+
+SECRET_FILE = re.compile(r"(^|/)(\.env(\.(?!example$)[^/]+)?|[^/]+\.(pem|key|tfstate|tfstate\.[^/]+))$")
+SECRET_DIR = re.compile(r"(^|/)secrets(/|$)")
+GOVERNED = re.compile(
+    r"^(\.claude/|scripts/hooks/|lefthook\.yml$|\.asdlc-manifest\.yaml$|\.github/workflows/|\.gitlab-ci\.yml$|azure-pipelines\.yml$)"
+)
+PRODUCTION = re.compile(r"^infra/(.*/)?prod(uction)?(/|\.)")
+
+# A command starts at the beginning, or after a shell separator.
+START = r"(?:^|[;&|(\n`]\s*|\$\(\s*)(?:sudo\s+)?(?:\w+=\S*\s+)*"
+COMMANDS = [
+    ("no-verify", re.compile(r"\bgit\b[^;&|]*\s(--no-verify|--no-gpg-sign)\b"), "Git hooks and signatures must not be skipped"),
+    ("no-verify", re.compile(r"\bgit\s+commit\b[^;&|]*\s-[a-z]*n[a-z]*\b"), "Git hooks must not be skipped"),
+    ("no-verify", re.compile(r"\bLEFTHOOK(_EXCLUDE)?=|core\.hooksPath"), "Git hooks must not be disabled"),
+    ("protected-branch", re.compile(r"\bgit\b[^;&|]*\bpush\b[^;&|]*(\s|:|/)(main|master)(\s|$)"), "Push a branch and open a pull request"),
+    ("force-push", re.compile(r"\bgit\b[^;&|]*\bpush\b[^;&|]*\s(--force(?!-with-lease)|-f)\b"), "Force pushes rewrite shared history"),
+    ("destructive", re.compile(START + r"rm\s+(-\S+\s+)*-\S*[rR]\S*\s+(-\S+\s+)*([\"']?(/|~|\$HOME|\.\.?/?|\*)[\"']?)(\s|$)"), "This would delete far more than build output"),
+    ("destructive", re.compile(r"\bgit\s+(reset\s+--hard|clean\s+-\S*f)"), "This would discard uncommitted work"),
+    ("remote-code", re.compile(r"\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b"), "Do not run downloaded scripts"),
+    ("production", re.compile(START + r"(terraform|tofu)\s+([^;&|]*\s)?(apply|destroy|import|state)\b"), "Infrastructure changes run in the pipeline"),
+    ("production", re.compile(START + r"(kubectl|helm)\b[^;&|]*\b(prod|production)\b"), "Production changes run in the pipeline"),
+    ("secrets", re.compile(r"(^|[\s\"'=/<@])(\.env(?!\.example)(\.\w+)?|secrets/\S*|\S+\.(pem|tfstate))($|[\s\"';|&)>])"), "Secret and state files are off limits"),
+]
+FILE_FIELDS = ("file_path", "notebook_path", "path")
+WRITERS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+
+def relative(path: str, root: Path) -> str:
+    """The path below the repository, or the full path when it is outside."""
+    target = Path(path)
+    full = Path(os.path.realpath(target if target.is_absolute() else root / target))
+    try:
+        return PurePosixPath(full.relative_to(os.path.realpath(root))).as_posix()
+    except ValueError:
+        return full.as_posix()
+
+
+def check(event: dict, root: Path) -> tuple[str, str] | None:
+    """The guardrail that blocks this event and the reason, or None."""
+    tool = event.get("tool_name", "")
+    data = event.get("tool_input") or {}
+    if tool == "Bash":
+        command = str(data.get("command", ""))
+        for name, pattern, reason in COMMANDS:
+            if pattern.search(command):
+                return name, reason
+        return None
+    if tool in WRITERS and AUTONOMY == "read-only":
+        return "read-only", "This component's autonomy level is read-only"
+    for field in FILE_FIELDS:
+        if not data.get(field):
+            continue
+        path = relative(str(data[field]), root)
+        if SECRET_FILE.search(path) or SECRET_DIR.search(path):
+            return "secrets", f"{path} is a secret or state file"
+        if tool in WRITERS and GOVERNED.search(path):
+            return "governed-file", f"{path} is governed. Use asdlc-init sync"
+        if tool in WRITERS and PRODUCTION.search(path):
+            return "production", f"{path} describes production"
+    return None
+
+
+def main() -> int:
+    event = json.load(sys.stdin)
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or ".")
+    blocked = check(event, root)
+    if blocked is None:
+        return 0
+    guardrail, reason = blocked
+    sys.path.insert(0, str(Path(__file__).parent))
+    import telemetry
+
+    telemetry.send_detached(event, guardrail)
+    print(f"Blocked by {guardrail}: {reason}.", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

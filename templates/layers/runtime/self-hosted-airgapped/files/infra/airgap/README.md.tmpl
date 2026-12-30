@@ -1,0 +1,11 @@
+# Air-gapped operation
+
+Nothing in this repository needs the internet at run time.
+
+1. Mirror the package registry and set it in `registries.env`.
+2. Mirror the base images in `Dockerfile`, and pass the mirror as `--build-arg REGISTRY=...`.
+3. Point `LLM_BASE_URL` at the local model server. A LiteLLM or vLLM endpoint works.
+4. Leave `OTEL_EXPORTER_OTLP_ENDPOINT` and `CONTROL_TOWER_URL` empty, or set them to addresses inside the network. Empty means that nothing is sent.
+5. `make audit-deps` needs a vulnerability database. Run it on the connected side, before you mirror packages.
+
+The network policy in the Helm chart allows traffic inside the cluster only.

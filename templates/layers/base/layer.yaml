@@ -1,0 +1,68 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: base
+version: 1.0.0
+title: Base
+description: Agent harness, hooks, governance and model layer for every repository
+axis: base
+maturity: stable
+managed:
+  - .claude/settings.json
+  - .claude/hooks/**
+  - .claude/agents/**
+  - .claude/rules/**
+  - .claude/skills/**
+  - scripts/hooks/**
+  - lefthook.yml
+  - .editorconfig
+  - .gitleaks.toml
+  - .semgrep/**
+  - SECURITY.md
+  - "**/CODEOWNERS"
+  - CODEOWNERS
+  - .github/PULL_REQUEST_TEMPLATE.md
+  - .github/ISSUE_TEMPLATE/**
+  - .github/workflows/ci.yml
+  - .gitlab/**
+vars:
+  port: 8080
+  requirement_test_id: ""
+  # Shell lines per make target. Later layers append.
+  commands:
+    setup: []
+    format: []
+    format_check: []
+    lint: []
+    typecheck: []
+    test: []
+    security: []
+    audit_deps: []
+    build: []
+    run: []
+    verify_model: []
+  check_files: asdlc-init check-files
+  format_file: {}
+  allowed_commands: []
+  tools: []
+  gitignore: []
+  env: []
+  directories: []
+  editorconfig: []
+  tower_tools: []
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/base:debian-13
+    features: {}
+  signed_commits: false
+  plugin_host: false
+  example_plugin: ""
+  plugin_config_ext: yaml
+  install_tools: []
+  container: false
+  dependabot: ""
+  ci: {github_setup: "", image: "", setup: []}
+files:
+  - {path: LICENSE, if: "<% ne .Spec.Repo.License `internal-proprietary` %>"}
+  - {path: LICENSE-INTERNAL.md, if: "<% eq .Spec.Repo.License `internal-proprietary` %>"}
+  - {path: "scripts/hooks/*.sh", mode: "0755"}
+  - {path: "scripts/hooks/check_signatures.sh", mode: "0755"}
+  - {path: "model/contracts/__item__", for_each: contracts}

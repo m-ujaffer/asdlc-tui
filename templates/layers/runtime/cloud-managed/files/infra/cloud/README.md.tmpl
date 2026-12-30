@@ -1,0 +1,13 @@
+# Managed container service
+
+The container image from `make build` runs unchanged on AWS App Runner or ECS, Google Cloud Run, and Azure Container Apps.
+
+| Setting | Value |
+|---|---|
+| Port | <% .V.port %> |
+| Liveness | `GET /health/live` |
+| Readiness | `GET /health/ready` |
+| Secrets | From the platform's secret manager, as environment variables. `.env.example` lists the names |
+| Scaling | Start with one instance. In-memory budgets count per instance |
+
+The pipeline deploys. Nobody deploys from a laptop.

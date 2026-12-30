@@ -1,0 +1,10 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: tower/gitops-only
+version: 1.0.0
+title: GitOps only
+description: the Control Tower reads control-tower.yaml from Git
+axis: tower
+value: gitops-only
+maturity: stable
+recommended: true

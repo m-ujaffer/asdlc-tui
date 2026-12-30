@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: runtime/containerized-k8s
+version: 1.0.0
+title: Kubernetes
+description: distroless container, Helm chart and probes
+axis: runtime
+value: containerized-k8s
+maturity: stable

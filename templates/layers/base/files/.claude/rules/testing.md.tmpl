@@ -1,0 +1,14 @@
+---
+paths:
+  - "tests/**"
+  - "model/traceability.yaml"
+---
+
+# Testing
+
+- Coverage stays at or above <% .Spec.Quality.Coverage %>%. `make test` enforces it.
+- Test behavior through public interfaces. Include the failure cases.
+- Tests are deterministic: no network, no real clock, no shared state.
+- Contract tests compare the code with `model/contracts/`.
+- Every requirement has a test, linked in `model/traceability.yaml`. A `planned` test is marked as an expected failure. When you implement the requirement, write the real test, remove the mark and set the status to `verified`.
+- Do not delete, skip or loosen a test to make a build pass.

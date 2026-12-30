@@ -1,0 +1,14 @@
+# Agent instructions for <% .Name %>
+
+[CLAUDE.md](CLAUDE.md) is the full guide and the single source. Read it first. The rules in [.claude/rules/](.claude/rules/) apply to every coding agent, not only Claude Code.
+
+The essentials:
+
+- Run `make verify-all` before you finish. Other targets: `setup`, `format`, `lint`, `test`, `verify-model`, `security`, `build`, `run`.
+- `model/` decides which interfaces, dependencies and states may exist.
+<%- if .V.plugin_host %>
+- Add features as plugins in `src/plugins/`. Do not change `src/core/`.
+<%- end %>
+- Do not edit governed files: `.claude/`, `lefthook.yml`, `scripts/hooks/`, CI and `.asdlc-manifest.yaml`.
+- Never read or write `.env`, keys or Terraform state.
+- Use Conventional Commits, and never skip hooks.

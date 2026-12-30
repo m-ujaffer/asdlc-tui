@@ -1,0 +1,22 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: tier/enterprise-prod
+version: 1.0.0
+title: Enterprise production
+description: full SAST, SBOM, 80 percent coverage and signed commits
+axis: tier
+value: enterprise-prod
+maturity: stable
+recommended: true
+vars:
+  signed_commits: true
+  commands:
+    security:
+      - semgrep scan --config .semgrep --metrics=off --disable-version-check --error --quiet .
+  tools:
+    - "[`semgrep`](https://semgrep.dev/docs/getting-started/) for `make security`"
+  install_tools:
+    - |-
+      # Semgrep is a Python program. uv keeps it apart from the project.
+      command -v uv >/dev/null 2>&1 || python3 -m pip install --user --break-system-packages uv
+      uv tool install --quiet semgrep==1.190.0

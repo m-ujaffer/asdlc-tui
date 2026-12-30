@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: tower/standalone
+version: 1.0.0
+title: Standalone
+description: no Control Tower
+axis: tower
+value: standalone
+maturity: stable

@@ -1,0 +1,38 @@
+# Fleet catalog entry, in the Agent Control Tower's own manifest format.
+# `asdlc-init register` sends this file. It holds no secrets.
+apiVersion: controltower/v1
+kind: Agent
+metadata:
+  key: <% .Name %>
+  name: <% .Name %>
+  description: <% json .Spec.Repo.Description %>
+spec:
+  owner: <% if .Spec.Repo.OwnerEmail %><% .Spec.Repo.OwnerEmail %><% else %>null<% end %>
+  team: <% .Spec.Repo.OwnerSquad %>
+  environment: <% .Spec.Tower.Environment %>
+  riskTier: <% .Spec.Tower.RiskTier %>
+  authorityLevel: <% if eq .Spec.Tower.Autonomy "read-only" %>read_only<% else %>read_write<% end %>
+  schedule: { kind: on_demand }
+  links:
+    service_name: <% .Name %>
+    gateway_key_alias: <% .Name %>
+<%- if .V.tower_tools %>
+  tools:
+<%- range .V.tower_tools %>
+    - { name: <% . %>, kind: function }
+<%- end %>
+<%- end %>
+  # The tower ignores this section. asdlc-init and the runtime read it.
+  asdlc:
+    component: <% .Spec.Component %>
+    domain: <% .Spec.Repo.Domain %>
+    architect: <% json .Spec.Repo.Architect %>
+    project_key: <% .Spec.Repo.ProjectKey %>
+    mode: <% .Spec.Tower.Mode %>
+    policy_profile: <% .Spec.Tower.PolicyProfile %>
+    autonomy_level: <% .Spec.Tower.Autonomy %>
+    health: /health/agent
+    limits:
+      tokens_per_run: 50000
+      tokens_per_day: 2000000
+      cost_usd_per_day: 25

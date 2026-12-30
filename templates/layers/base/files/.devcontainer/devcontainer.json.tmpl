@@ -1,0 +1,10 @@
+{
+  "name": <% json .Name %>,
+  "image": <% json .V.devcontainer.image %>,
+  "features": <% json .V.devcontainer.features %>,
+  "postCreateCommand": "sh .devcontainer/install-tools.sh && make setup",
+  "forwardPorts": [<% .V.port %>],
+  "containerEnv": {
+    "CONTROL_TOWER_URL": "${localEnv:CONTROL_TOWER_URL}"
+  }
+}

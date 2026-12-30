@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: runtime/cloud-managed
+version: 1.0.0
+title: Managed cloud
+description: serverless container or managed PaaS
+axis: runtime
+value: cloud-managed
+maturity: stable
+vars:
+  directories:
+    - {path: infra/cloud/, purpose: Settings for a managed container service}

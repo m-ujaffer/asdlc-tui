@@ -1,0 +1,9 @@
+# Model layer
+
+| File | Purpose |
+|---|---|
+| `component-slice.yaml` | What the system model says about this component |
+| `contracts/` | Interface contracts. Write the contract first, then the code |
+| `traceability.yaml` | Requirement, model element, source and test |
+
+`make verify-model` checks that the three agree with the code. Changes here need the approval of <% .Spec.Repo.Architect %>.

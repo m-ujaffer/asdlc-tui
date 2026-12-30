@@ -1,0 +1,44 @@
+trigger:
+  branches: { include: [main] }
+pr:
+  branches: { include: ["*"] }
+
+pool: { vmImage: ubuntu-24.04 }
+
+jobs:
+  - job: verify
+    timeoutInMinutes: 30
+    container: <% .V.ci.image %>
+    steps:
+      - checkout: self
+        fetchDepth: 0
+      - script: |
+<%- range .V.ci.setup %>
+          <% . %>
+<%- end %>
+          sh .devcontainer/install-tools.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          make setup
+          make verify-all
+          make audit-deps
+          gitleaks git --redact --no-banner .
+        displayName: Verify
+<% if eq .Spec.Quality.Tier "enterprise-prod" %>
+  - job: supply_chain
+    dependsOn: verify
+    steps:
+      - checkout: self
+<%- if .V.container %>
+      - script: |
+          docker build --tag <% .Name %>:ci .
+          docker save <% .Name %>:ci --output image.tar
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 image --input image.tar --format spdx-json --output sbom.spdx.json
+        displayName: Build, scan and list the image
+<%- else %>
+      - script: docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 fs --format spdx-json --output sbom.spdx.json .
+        displayName: Create the SBOM
+<%- end %>
+      - publish: sbom.spdx.json
+        artifact: sbom
+<% end -%>

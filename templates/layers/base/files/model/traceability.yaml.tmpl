@@ -1,0 +1,15 @@
+# One link per requirement. See .claude/rules/testing.md for the statuses.
+api_version: asdlc.dev/v1
+kind: Traceability
+<% if .Traces -%>
+links:
+<%- range .Traces %>
+  - requirement_id: <% .RequirementID %>
+    model_element_id: <% .ModelElementID %>
+    source_path: <% .SourcePath %>
+    test_case_id: <% .TestCaseID %>
+    status: <% .Status %>
+<%- end %>
+<%- else -%>
+links: []
+<%- end %>

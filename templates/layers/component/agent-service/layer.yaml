@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/agent-service
+version: 1.0.0
+title: Agent service
+description: autonomous AI agent
+axis: component
+value: agent-service
+maturity: stable

@@ -1,0 +1,29 @@
+## Summary
+
+<!-- What changes, and why? Link the <% .Spec.Repo.ProjectKey %> ticket. -->
+
+## MBSE/ADR Impact
+
+- [ ] No interface, dependency, state or requirement changes
+- [ ] `model/` is updated, and the Solution Architect approved it
+- [ ] A new or changed ADR is included:
+
+## AI-Assisted Code Disclosure & Verification Checklist
+
+- Parts written by an agent:
+- Agent and model:
+- [ ] A person read and understands every generated line
+- [ ] Generated tests check behavior, and fail without the change
+- [ ] No untrusted text reaches a model as an instruction, or a tool without validation
+
+## Security/Test Evidence
+
+<!-- Paste the result of make verify-all. Say what was not run. -->
+
+- [ ] `make verify-all` passes
+- [ ] No secret, personal data or prompt is logged
+- [ ] New dependencies are justified:
+
+## Rollback Plan
+
+<!-- How do we undo this in production? Include data changes. -->

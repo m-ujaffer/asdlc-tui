@@ -1,0 +1,22 @@
+---
+paths:
+  - "src/**"
+  - "tests/**"
+---
+
+# Coding standards
+
+- Prefer small functions with typed inputs and outputs. Validate data where it enters the component.
+- Pass dependencies in. Do not reach for globals or read the environment outside the settings module.
+- Name things after the domain, in full words.
+- Comment on why, not on what.
+- No dead code, no commented-out code, and no TODO without a ticket in `<% .Spec.Repo.ProjectKey %>`.
+- Every network call has a timeout.
+
+# Error handling
+
+- Fail early with a specific error. Catch an error only where you can act on it or add context.
+- Never swallow an error silently, and never return a fake result in place of a failure.
+- Retry only operations that are safe to repeat, with a limit and a growing delay.
+- Error messages for users say what happened and what to do. They contain no stack trace and no secret.
+- Log structured fields. Never log secrets, tokens, prompts or personal data.

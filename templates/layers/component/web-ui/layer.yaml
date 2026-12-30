@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/web-ui
+version: 1.0.0
+title: Web UI
+description: frontend or dashboard
+axis: component
+value: web-ui
+maturity: stable

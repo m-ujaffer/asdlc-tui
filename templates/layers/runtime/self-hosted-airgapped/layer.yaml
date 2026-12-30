@@ -1,0 +1,16 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: runtime/self-hosted-airgapped
+version: 1.0.0
+title: Air-gapped
+description: offline registries, local models, no external telemetry
+axis: runtime
+value: self-hosted-airgapped
+maturity: stable
+vars:
+  directories:
+    - {path: infra/airgap/, purpose: Offline registry settings and checklist}
+  env:
+    - {name: LLM_BASE_URL, value: "http://vllm.internal:8000/v1", comment: "Local OpenAI-compatible model server, such as vLLM"}
+    - {name: LLM_MODEL, value: "local-model"}
+    - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "", comment: "Set only to a collector inside the network. Empty sends nothing"}

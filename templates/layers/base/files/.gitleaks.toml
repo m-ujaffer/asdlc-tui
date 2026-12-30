@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Placeholders and generated output"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)(node_modules|\.venv|dist|build|target|coverage|bin|obj)/''',
+]

@@ -1,0 +1,39 @@
+# <% .Name %>
+
+<% .Spec.Repo.Description %>
+
+Owned by `<% .Spec.Repo.OwnerSquad %>` in the `<% .Spec.Repo.Domain %>` domain. Architecture questions go to <% .Spec.Repo.Architect %>.
+
+## Start
+
+```sh
+make setup        # dependencies and Git hooks
+cp .env.example .env
+make run
+make verify-all   # everything a pull request must pass
+```
+
+You need `make`, `git`, Python 3 (for the agent hooks), and:
+<% range .V.tools %>
+- <% . %>
+<%- end %>
+
+The dev container in `.devcontainer/` has the language toolchain ready.
+
+## Where things are
+
+| Path | Content |
+|---|---|
+<%- range .V.directories %>
+| `<% .path %>` | <% .purpose %> |
+<%- end %>
+| `model/` | What the system model says about this component, its contracts and its requirement-to-test map |
+| `docs/adr/` | Decisions |
+| `CLAUDE.md` | Guide for coding agents, and a good summary for people |
+
+## Governance
+
+- `make verify-model` fails when code and `model/` disagree.
+- `asdlc-init audit` checks this repository against the organization's standards.
+- `asdlc-init sync` updates the governed files and leaves application code alone.
+- `control-tower.yaml` is this component's entry in the Agentic Control Tower (`<% .Spec.Tower.Mode %>` mode).

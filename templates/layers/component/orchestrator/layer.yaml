@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/orchestrator
+version: 1.0.0
+title: Orchestrator
+description: workflow or event-driven coordinator
+axis: component
+value: orchestrator
+maturity: stable

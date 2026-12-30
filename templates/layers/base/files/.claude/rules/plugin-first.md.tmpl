@@ -1,0 +1,20 @@
+---
+paths:
+  - "src/**"
+---
+
+# Plugin first
+<% if .V.plugin_host %>
+Add domain capabilities as plugins in `src/plugins/<name>/`. Do not change `src/core/` for a feature.
+
+1. Copy the layout of `src/plugins/<% .V.example_plugin %>/`.
+2. Implement the contract from `src/sdk/`. Import nothing else from this repository.
+3. Declare each tool and route first in `model/contracts/`.
+4. Ask only for the permission scopes the plugin needs, and grant them in `config/plugins.<% .V.plugin_config_ext %>`.
+5. Add unit tests and a contract test beside the existing ones.
+6. Run `make verify-all`.
+
+Change `src/core/` or `src/sdk/` only when a plugin cannot be written without it. That needs an ADR and the architect's review.
+<% else %>
+This component has no plugin kernel, because it is a `<% .Spec.Component %>` built with the `<% .Spec.Language %>` starter. Keep each new capability in its own module under `src/`, behind a small interface, so that it can be tested and removed alone. If the component needs a kernel and plugins, record that decision with `/create-adr` first.
+<% end -%>

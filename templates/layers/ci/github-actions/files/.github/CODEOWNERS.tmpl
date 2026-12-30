@@ -1,0 +1,15 @@
+# Every path needs the owning squad. Governed paths also need the Solution Architect.
+* <% join " " .Spec.Repo.CodeOwners %>
+
+/CLAUDE.md <% .Spec.Repo.Architect %>
+/AGENTS.md <% .Spec.Repo.Architect %>
+/.claude/ <% .Spec.Repo.Architect %>
+/.mcp.json <% .Spec.Repo.Architect %>
+/model/ <% .Spec.Repo.Architect %>
+/src/core/ <% .Spec.Repo.Architect %>
+/infra/ <% .Spec.Repo.Architect %>
+/docs/adr/ <% .Spec.Repo.Architect %>
+/control-tower.yaml <% .Spec.Repo.Architect %>
+/.asdlc-manifest.yaml <% .Spec.Repo.Architect %>
+/scripts/hooks/ <% .Spec.Repo.Architect %>
+/lefthook.yml <% .Spec.Repo.Architect %>

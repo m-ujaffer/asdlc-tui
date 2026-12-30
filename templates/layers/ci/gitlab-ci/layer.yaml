@@ -1,0 +1,10 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: ci/gitlab-ci
+version: 1.0.0
+title: GitLab CI
+description: pipeline, templates and CODEOWNERS for GitLab
+axis: ci
+value: gitlab-ci
+maturity: stable
+managed: [.gitlab-ci.yml]

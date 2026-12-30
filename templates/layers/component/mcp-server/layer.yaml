@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/mcp-server
+version: 1.0.0
+title: MCP server
+description: Model Context Protocol tools and resources
+axis: component
+value: mcp-server
+maturity: stable

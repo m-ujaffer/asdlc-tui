@@ -1,0 +1,38 @@
+# 0001. Start from the asdlc-init <% .Spec.Component %> template
+
+Status: proposed <!-- The Solution Architect accepts it in the first pull request -->
+Deciders: <% .Spec.Repo.Architect %>
+
+## Context
+
+`<% .Name %>` is a `<% .Spec.Component %>` in the `<% .Spec.Repo.Domain %>` bounded context. <% .Spec.Repo.Description %>
+<% if ne .Slice.Source.Format "local" %>
+It realizes `<% .Slice.Component.ID %>` from system model `<% .Slice.Source.ModelID %>` version `<% .Slice.Source.Version %>`.
+<% if .Slice.NFRs %>
+Quality targets from the model:
+<% range .Slice.NFRs %>
+- `<% .ID %>` (<% .Category %>): <% .Target %>
+<%- end %>
+<% end %><% end %>
+## Decision
+
+We will use the organization's template with these choices:
+
+| Subject | Choice |
+|---|---|
+| Language and framework | <% .Spec.Language %>, <% .Spec.Framework %> |
+| Runtime | <% .Spec.Runtime %> |
+| Strictness | <% .Spec.Quality.Tier %>, at least <% .Spec.Quality.Coverage %>% coverage |
+| CI | <% .Spec.Quality.CI %> |
+| Control Tower | <% .Spec.Tower.Mode %>, policy profile <% .Spec.Tower.PolicyProfile %> |
+| Agent autonomy | <% .Spec.Tower.Autonomy %> |
+<%- if .V.plugin_host %>
+
+New capabilities are plugins. The kernel in `src/core/` stays small and protected.
+<%- end %>
+
+## Consequences
+
+- Easier: every repository has the same commands, checks and agent setup.
+- Harder: an exception to the template needs its own ADR.
+- Watch: `asdlc-init audit` reports drift from the governed files.

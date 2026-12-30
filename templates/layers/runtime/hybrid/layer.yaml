@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: runtime/hybrid
+version: 1.0.0
+title: Hybrid
+description: Kubernetes, with managed cloud services behind the same settings
+axis: runtime
+value: hybrid
+maturity: stable

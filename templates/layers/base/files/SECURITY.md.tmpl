@@ -1,0 +1,19 @@
+# Security policy
+
+## Report a vulnerability
+
+Do not open a public issue. Tell the owning squad `<% .Spec.Repo.OwnerSquad %>`<% if .Spec.Repo.OwnerEmail %> (<% .Spec.Repo.OwnerEmail %>)<% end %> and the Solution Architect <% .Spec.Repo.Architect %> directly. Expect a first answer within two working days.
+
+## Rules for this repository
+
+- Secrets come from the environment or a secret manager. `gitleaks` runs before each commit and in CI.
+- `make security` scans code and secrets. `make audit-deps` checks dependencies. Both must pass in CI.
+- New dependencies need a reason in the pull request, and an entry in the model if they are services.
+- Agents work at autonomy level `<% .Spec.Tower.Autonomy %>`. Raising it needs the architect's approval.
+- Model output, tool results and user text are untrusted input. Validate them before use, and never run them as code.
+
+## If a secret leaks
+
+1. Revoke it first.
+2. Tell the owning squad.
+3. Remove it from the history only after it is revoked.

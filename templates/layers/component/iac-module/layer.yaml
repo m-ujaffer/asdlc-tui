@@ -1,0 +1,9 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: component/iac-module
+version: 1.0.0
+title: Infrastructure module
+description: Terraform, Helm or Kubernetes
+axis: component
+value: iac-module
+maturity: stable
