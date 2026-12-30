@@ -1,0 +1,19 @@
+//! Serves the component until a signal arrives.
+
+use <% .Pkg %>::app::routes;
+use <% .Pkg %>::settings::Settings;
+
+use actix_web::{App, HttpServer, web::Data};
+
+#[actix_web::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let settings = Settings::load(|name| std::env::var(name).ok())?;
+    let address = (settings.host.clone(), settings.port);
+    let state = Data::new(settings);
+    // Actix stops cleanly on SIGINT and SIGTERM by itself.
+    HttpServer::new(move || App::new().app_data(state.clone()).configure(routes))
+        .bind(address)?
+        .run()
+        .await?;
+    Ok(())
+}

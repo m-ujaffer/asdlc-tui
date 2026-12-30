@@ -55,5 +55,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 <%- end %>
 
+[tool.coverage.run]
+omit = ["*/__main__.py"] # entry points, which the container check covers
+
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:", "\\.\\.\\.$"]

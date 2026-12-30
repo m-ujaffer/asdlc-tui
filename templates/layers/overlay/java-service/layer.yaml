@@ -1,0 +1,18 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/java-service
+version: 1.0.0
+title: Java service
+description: HTTP service with health routes and a container
+axis: overlay
+maturity: baseline
+when:
+  language: [java]
+  component: [agent-service, mcp-server, orchestrator, api-service]
+vars:
+  container: true
+  commands:
+    build: ["docker build --tag <% .Name %>:dev ."]
+  env:
+    - {name: PORT, value: "<% .V.port %>"}
+    - {name: AGENT_KILL_SWITCH, value: "false", comment: "true reports the service as stopped on /health/agent"}

@@ -1,0 +1,28 @@
+[package]
+name = "<% .Name %>"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = <% json .Spec.Repo.Description %>
+publish = false
+
+[lib]
+name = "<% .Pkg %>"
+
+[dependencies]
+<%- range $name, $spec := .V.rust.dependencies %>
+<% $name %> = <% $spec %>
+<%- end %>
+
+[dev-dependencies]
+<%- range $name, $spec := .V.rust.dev %>
+<% $name %> = <% $spec %>
+<%- end %>
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"

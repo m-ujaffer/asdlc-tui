@@ -1,0 +1,21 @@
+package app;
+<% if .Traces %>
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+<% end %>
+/**
+ * One test per requirement in model/component-slice.yaml.
+ *
+ * <p>A planned requirement is disabled. When you implement it, write the real test, remove the
+ * annotation, and set the status to verified in model/traceability.yaml.
+ */
+class RequirementsTest {
+<%- range $i, $t := .Traces %>
+<%- if $i %>
+<% end %>
+  @Test
+  @Disabled("<% .RequirementID %> is planned")
+  void <% replace "src/test/java/app/RequirementsTest.java::" "" .TestCaseID %>() {}
+<%- end %>
+<%- if not .Traces %>}<% else %>
+}<% end %>

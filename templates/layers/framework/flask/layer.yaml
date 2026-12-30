@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/flask
+version: 1.0.0
+title: Flask
+description: small web services and APIs
+axis: framework
+maturity: baseline
+value: flask
+supports: {component: [api-service], language: [python]}
+vars:
+  python: {dependencies: [flask==3.1.3]}

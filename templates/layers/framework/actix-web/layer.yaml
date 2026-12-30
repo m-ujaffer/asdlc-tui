@@ -1,0 +1,14 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/actix-web
+version: 1.0.0
+title: Actix Web
+description: high-throughput HTTP services
+axis: framework
+maturity: baseline
+value: actix-web
+supports: {component: [agent-service, mcp-server, orchestrator, api-service], language: [rust]}
+vars:
+  rust:
+    dependencies:
+      actix-web: '"4.25.2"'

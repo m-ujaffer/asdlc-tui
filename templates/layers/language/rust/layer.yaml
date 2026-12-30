@@ -1,0 +1,45 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/rust
+version: 1.0.0
+title: Rust
+description: Rust 1.100 with Clippy and cargo-llvm-cov
+axis: language
+maturity: stable
+value: rust
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service, shared-lib]
+vars:
+  rust:
+    dependencies: {}
+    dev: {}
+  requirement_test_id: tests/requirements.rs::test_{id}
+  dependabot: cargo
+  commands:
+    setup: [cargo fetch]
+    format: [cargo fmt]
+    format_check: [cargo fmt --check]
+    typecheck: [cargo check --all-targets --quiet]
+    lint: [cargo clippy --all-targets --quiet -- --deny warnings]
+    test: ["cargo llvm-cov --quiet --ignore-filename-regex 'src/main.rs' --fail-under-lines <% .Spec.Quality.Coverage %>"]
+    audit_deps: ["docker run --rm --volume \"$$PWD:/work:ro\" --workdir /work aquasec/trivy:0.77.0 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 ."]
+    verify_model: ["asdlc-init audit --only model ."]
+  format_file:
+    .rs: [rustfmt, --edition, "2024", "{file}"]
+  allowed_commands: ["cargo test *", "cargo clippy *", "cargo check *"]
+  tools: ["[Rust](https://rustup.rs). rustup reads the version from rust-toolchain.toml", "[cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) for the coverage gate"]
+  gitignore: [target/]
+  editorconfig: [{files: "*.rs", style: space, size: 4}]
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/rust:1-trixie
+  install_tools:
+    - |-
+      command -v cargo-llvm-cov >/dev/null 2>&1 || cargo install --quiet --locked cargo-llvm-cov@0.9.4
+  ci:
+    github_setup: |-
+      - name: Rust from rust-toolchain.toml
+        run: rustup toolchain install
+    image: rust:1.100-trixie
+  directories:
+    - {path: src/, purpose: The code}
+    - {path: tests/, purpose: "Integration and requirement tests"}

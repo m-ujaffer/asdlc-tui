@@ -1,0 +1,13 @@
+# <% .Spec.Repo.Description %>
+module "namespace" {
+  source = "./modules/namespace"
+
+  name         = "<% .Name %>"
+  cpu_limit    = var.cpu_limit
+  memory_limit = var.memory_limit
+  labels = {
+    "app.kubernetes.io/part-of" = "<% .Spec.Repo.Domain %>"
+    "asdlc.dev/owner"           = "<% .Spec.Repo.OwnerSquad %>"
+    "asdlc.dev/environment"     = var.environment
+  }
+}

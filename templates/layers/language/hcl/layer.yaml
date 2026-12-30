@@ -1,0 +1,44 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/hcl
+version: 1.0.0
+title: Terraform (HCL)
+description: Terraform modules with native tests and Trivy
+axis: language
+maturity: stable
+value: hcl
+supports:
+  component: [iac-module]
+vars:
+  requirement_test_id: tests/requirements.tftest.hcl::test_{id}
+  source_root: modules
+  dependabot: terraform
+  commands:
+    setup: [terraform init -backend=false -input=false]
+    format: [terraform fmt -recursive]
+    format_check: [terraform fmt -recursive -check -diff]
+    typecheck: [terraform validate]
+    test: [terraform test]
+    security: ["docker run --rm --volume \"$$PWD:/work:ro\" --workdir /work aquasec/trivy:0.77.0 config --quiet --severity HIGH,CRITICAL --exit-code 1 ."]
+    audit_deps: ["@echo Providers are pinned in .terraform.lock.hcl"]
+    build: ["@echo The pipeline runs terraform plan and apply"]
+    run: ["@echo A module has nothing to run"]
+    verify_model: ["asdlc-init audit --only model ."]
+  format_file:
+    .tf: [terraform, fmt, "{file}"]
+  allowed_commands: ["terraform fmt *", "terraform validate", "terraform test *"]
+  tools: ["[Terraform](https://developer.hashicorp.com/terraform/install) 1.17 or later", "Docker, for the Trivy scan in `make security`"]
+  gitignore: ["*.tfplan"]
+  devcontainer:
+    features: {"ghcr.io/devcontainers/features/terraform:1": {version: "1.17.3"}, "ghcr.io/devcontainers/features/docker-in-docker:2": {}}
+  ci:
+    github_setup: |-
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+    image: hashicorp/terraform:1.17.3
+  directories:
+    - {path: main.tf, purpose: "The root module: inputs, outputs and calls to modules/"}
+    - {path: modules/, purpose: Reusable modules}
+    - {path: tests/, purpose: Terraform tests with mock providers}

@@ -1,0 +1,15 @@
+package app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class HealthResourceTest {
+  @Test
+  void statusShowsTheKillSwitch() {
+    assertEquals("stopped", new HealthResource(true).agent().status());
+    assertEquals("ok", new HealthResource(false).agent().status());
+    assertEquals("ok", new HealthResource(false).live().get("status"));
+    assertEquals("ok", new HealthResource(false).ready().get("status"));
+  }
+}

@@ -1,0 +1,25 @@
+using System.Text.Json.Serialization;
+
+namespace App;
+
+/// <summary>The answer of /health/agent, which the Control Tower reads.</summary>
+public sealed record AgentStatus(
+    [property: JsonPropertyName("component_id")] string ComponentId,
+    [property: JsonPropertyName("autonomy_level")] string AutonomyLevel,
+    [property: JsonPropertyName("status")] string Status);
+
+/// <summary>Health routes for the platform and the Control Tower.</summary>
+public static class Health
+{
+    private const string Component = "<% .Name %>";
+    private const string Autonomy = "<% .Spec.Tower.Autonomy %>";
+
+    /// <summary>Adds the routes.</summary>
+    public static void MapHealth(this IEndpointRouteBuilder routes, bool killSwitch)
+    {
+        var ok = new { status = "ok" };
+        routes.MapGet("/health/live", () => ok);
+        routes.MapGet("/health/ready", () => ok);
+        routes.MapGet("/health/agent", () => new AgentStatus(Component, Autonomy, killSwitch ? "stopped" : "ok"));
+    }
+}

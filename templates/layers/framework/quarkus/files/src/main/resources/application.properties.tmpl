@@ -1,0 +1,7 @@
+quarkus.application.name=<% .Name %>
+quarkus.http.host=${HOST:127.0.0.1}
+quarkus.http.port=${PORT:<% .V.port %>}
+quarkus.package.jar.type=uber-jar
+quarkus.shutdown.timeout=10s
+app.kill-switch=${AGENT_KILL_SWITCH:false}
+%test.quarkus.http.test-port=0

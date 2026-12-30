@@ -1,0 +1,19 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/axum
+version: 1.0.0
+title: Axum
+description: typed handlers on Tokio and Tower
+axis: framework
+maturity: baseline
+value: axum
+recommended: true
+supports: {component: [agent-service, mcp-server, orchestrator, api-service], language: [rust]}
+vars:
+  rust:
+    dependencies:
+      axum: '"0.8.9"'
+      tokio: '{ version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "signal"] }'
+    dev:
+      http-body-util: '"0.1"'
+      tower: '{ version = "0.5.3", features = ["util"] }'

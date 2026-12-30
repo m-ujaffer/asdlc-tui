@@ -1,0 +1,24 @@
+mock_provider "kubernetes" {}
+
+run "creates_a_closed_namespace" {
+  command = plan
+
+  variables {
+    environment = "dev"
+  }
+
+  assert {
+    condition     = output.namespace == "<% .Name %>"
+    error_message = "The namespace has another name."
+  }
+}
+
+run "refuses_an_unknown_environment" {
+  command = plan
+
+  variables {
+    environment = "laptop"
+  }
+
+  expect_failures = [var.environment]
+}

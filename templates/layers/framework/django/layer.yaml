@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/django
+version: 1.0.0
+title: Django
+description: web services with an ORM and an admin site
+axis: framework
+maturity: baseline
+value: django
+supports: {component: [api-service], language: [python]}
+vars:
+  python: {dependencies: [django==6.1.4], dev: [django-stubs==6.1.4]}

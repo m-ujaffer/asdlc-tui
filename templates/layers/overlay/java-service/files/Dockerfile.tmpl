@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1
+ARG REGISTRY=
+FROM ${REGISTRY}maven:3-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml ./
+RUN mvn --batch-mode --quiet dependency:go-offline
+COPY src ./src
+RUN mvn --batch-mode --quiet package -DskipTests
+
+FROM ${REGISTRY}gcr.io/distroless/java21-debian13:nonroot
+COPY --from=build /app/target/app<% if eq .Spec.Framework "quarkus" %>-runner<% end %>.jar /app.jar
+ENV HOST=0.0.0.0 PORT=<% .V.port %>
+USER 65532:65532
+EXPOSE <% .V.port %>
+CMD ["/app.jar"]

@@ -1,0 +1,14 @@
+using App;
+
+var builder = WebApplication.CreateBuilder(args);
+var configuration = builder.Configuration;
+builder.WebHost.UseUrls($"http://{configuration["HOST"] ?? "127.0.0.1"}:{configuration["PORT"] ?? "<% .V.port %>"}");
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.AddServerHeader = false;
+    kestrel.Limits.MaxRequestBodySize = 1024 * 1024;
+});
+
+var app = builder.Build();
+app.MapHealth(configuration["AGENT_KILL_SWITCH"] == "true");
+await app.RunAsync();

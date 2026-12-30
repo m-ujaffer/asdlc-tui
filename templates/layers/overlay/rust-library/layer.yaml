@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/rust-library
+version: 1.0.0
+title: Rust library
+description: Crate with a unit test
+axis: overlay
+maturity: baseline
+when: {language: [rust], component: [shared-lib]}
+vars:
+  commands:
+    build: [cargo build --release]
+    run: ["@echo A library has nothing to run"]

@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/csharp-library
+version: 1.0.0
+title: .NET library
+description: Package with a unit test
+axis: overlay
+maturity: baseline
+when: {language: [csharp], component: [shared-lib]}
+vars:
+  commands:
+    build: [dotnet pack src --configuration Release]
+    run: ["@echo A library has nothing to run"]

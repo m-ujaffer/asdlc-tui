@@ -1,0 +1,15 @@
+# One run block per requirement in model/component-slice.yaml. A planned block
+# expects the check to fail. When you implement the requirement, assert the real
+# behavior, and set the status to verified in model/traceability.yaml.
+mock_provider "kubernetes" {}
+
+variables {
+  environment = "dev"
+}
+<%- range .Traces %>
+
+# <% .RequirementID %> is planned
+run "<% replace "tests/requirements.tftest.hcl::" "" .TestCaseID %>" {
+  command = plan
+}
+<%- end %>

@@ -1,0 +1,14 @@
+@page "/"
+
+<PageTitle><% .Name %></PageTitle>
+
+<main>
+    <h1><% .Name %></h1>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="100" autocomplete="given-name" @bind="name" @bind:event="oninput" />
+    <p role="status">Hello@(name.Length > 0 ? $", {name}" : "")!</p>
+</main>
+
+@code {
+    private string name = "";
+}

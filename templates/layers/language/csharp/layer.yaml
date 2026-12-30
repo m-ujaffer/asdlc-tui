@@ -1,0 +1,37 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/csharp
+version: 1.0.0
+title: "C#"
+description: ".NET 10 with analyzers, dotnet format and xUnit"
+axis: language
+maturity: stable
+value: csharp
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service, web-ui, shared-lib]
+vars:
+  requirement_test_id: "tests/RequirementsTests.cs::Test_{id}"
+  dependabot: nuget
+  commands:
+    setup: [dotnet restore]
+    format: [dotnet format --no-restore]
+    format_check: [dotnet format --verify-no-changes --no-restore]
+    typecheck: [dotnet build --no-restore --nologo --verbosity quiet]
+    test: ["dotnet test --no-restore --nologo -p:CollectCoverage=true -p:Threshold=<% .Spec.Quality.Coverage %> -p:ThresholdType=line"]
+    audit_deps: ["dotnet restore --force -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=high -p:WarningsAsErrors=NU1903%3BNU1904"]
+    verify_model: ["asdlc-init audit --only model ."]
+  allowed_commands: ["dotnet test *", "dotnet build *", "dotnet format *"]
+  tools: ["[.NET SDK](https://dotnet.microsoft.com/download) 10"]
+  gitignore: [bin/, obj/, "coverage*.json"]
+  editorconfig: [{files: "*.cs", style: space, size: 4}]
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/dotnet:10.0
+  ci:
+    github_setup: |-
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+  directories:
+    - {path: src/, purpose: The code}
+    - {path: tests/, purpose: "Unit and requirement tests"}

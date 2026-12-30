@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk<% if eq .Spec.Framework "blazor" %>.Razor<% end %>">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- Test names use underscores to read like sentences. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.msbuild" Version="10.1.1" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
+<%- if .V.container %>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+<%- end %>
+<%- if eq .Spec.Framework "blazor" %>
+    <PackageReference Include="bunit" Version="2.16.3" />
+<%- end %>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/App.csproj" />
+  </ItemGroup>
+</Project>

@@ -8,7 +8,7 @@ axis: overlay
 maturity: baseline
 when: {language: [go], component: [shared-lib]}
 vars:
-  source_root: .
+  source_root: "<% .Pkg %>.go"
   go: {cover: .}
   commands:
     build: [go build ./...]

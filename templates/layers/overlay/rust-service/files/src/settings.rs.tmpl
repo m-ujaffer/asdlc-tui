@@ -1,0 +1,70 @@
+//! Settings. Only this module knows the names of the variables.
+
+use serde::Serialize;
+
+/// Everything the service needs from outside.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// Address to listen on.
+    pub host: String,
+    /// Port to listen on.
+    pub port: u16,
+    /// True refuses all work.
+    pub kill_switch: bool,
+}
+
+/// The answer of /health/agent, which the Control Tower reads.
+#[derive(Debug, Serialize)]
+pub struct Status {
+    component_id: &'static str,
+    autonomy_level: &'static str,
+    #[serde(rename = "status")]
+    state: &'static str,
+}
+
+impl Settings {
+    /// Reads the settings.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when PORT is not a port number.
+    pub fn load(env: impl Fn(&str) -> Option<String>) -> Result<Self, String> {
+        let get = |name: &str| env(name).filter(|value| !value.is_empty());
+        let port = get("PORT").unwrap_or_else(|| "<% .V.port %>".into());
+        Ok(Self {
+            host: get("HOST").unwrap_or_else(|| "127.0.0.1".into()),
+            port: port
+                .parse()
+                .map_err(|_| format!("PORT {port:?} is not a port number"))?,
+            kill_switch: get("AGENT_KILL_SWITCH").as_deref() == Some("true"),
+        })
+    }
+
+    /// Whether the service may work.
+    #[must_use]
+    pub fn status(&self) -> Status {
+        Status {
+            component_id: "<% .Name %>",
+            autonomy_level: "<% .Spec.Tower.Autonomy %>",
+            state: if self.kill_switch { "stopped" } else { "ok" },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn empty_variables_use_the_defaults() {
+        let settings = Settings::load(|_| Some(String::new())).unwrap();
+        assert_eq!(settings.host, "127.0.0.1");
+        assert!(!settings.kill_switch);
+    }
+
+    #[test]
+    fn a_wrong_port_stops_the_start() {
+        let error = Settings::load(|_| Some("many".into())).unwrap_err();
+        assert!(error.contains("PORT"));
+    }
+}

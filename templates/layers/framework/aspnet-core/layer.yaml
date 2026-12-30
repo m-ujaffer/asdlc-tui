@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/aspnet-core
+version: 1.0.0
+title: ASP.NET Core
+description: minimal APIs and microservices on .NET 10
+axis: framework
+maturity: baseline
+value: aspnet-core
+recommended: true
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service]
+  language: [csharp]

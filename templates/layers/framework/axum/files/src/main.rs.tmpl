@@ -1,0 +1,31 @@
+//! Serves the component until a signal arrives.
+
+use <% .Pkg %>::app::router;
+use <% .Pkg %>::settings::Settings;
+
+use tokio::{net::TcpListener, signal};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let settings = Settings::load(|name| std::env::var(name).ok())?;
+    let listener = TcpListener::bind((settings.host.as_str(), settings.port)).await?;
+    println!("listening on {}", listener.local_addr()?);
+    axum::serve(listener, router(settings))
+        .with_graceful_shutdown(stop())
+        .await?;
+    Ok(())
+}
+
+async fn stop() {
+    let mut terminate = match signal::unix::signal(signal::unix::SignalKind::terminate()) {
+        Ok(stream) => stream,
+        Err(error) => {
+            eprintln!("cannot listen for SIGTERM: {error}");
+            return;
+        }
+    };
+    tokio::select! {
+        _ = signal::ctrl_c() => {}
+        _ = terminate.recv() => {}
+    }
+}

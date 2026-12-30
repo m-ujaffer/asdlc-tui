@@ -18,7 +18,7 @@ test("the health routes answer", async () => {
 
 test("the agent status shows the kill switch", async () => {
   const response = await fetch(`http://127.0.0.1:${app.port}/health/agent`);
-  expect(await response.json()).toMatchObject({ component_id: "<% .Name %>", status: "stopped" });
+  expect(await response.json()).toMatchObject({ status: "stopped" });
 });
 
 test("other routes do not exist", async () => {

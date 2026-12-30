@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/quarkus
+version: 1.0.0
+title: Quarkus
+description: services with fast start and low memory use
+axis: framework
+maturity: baseline
+value: quarkus
+supports: {component: [agent-service, mcp-server, orchestrator, api-service], language: [java]}
+vars:
+  commands: {run: [mvn quarkus:dev]}

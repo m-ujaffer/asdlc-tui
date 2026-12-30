@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/spring-boot
+version: 1.0.0
+title: Spring Boot
+description: REST APIs and microservices with Spring MVC
+axis: framework
+maturity: baseline
+value: spring-boot
+recommended: true
+supports: {component: [agent-service, mcp-server, orchestrator, api-service], language: [java]}
+vars:
+  commands: {run: [mvn spring-boot:run]}

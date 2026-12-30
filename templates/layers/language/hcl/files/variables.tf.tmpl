@@ -1,0 +1,21 @@
+variable "environment" {
+  description = "Deployment environment"
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "Use dev, staging or prod."
+  }
+}
+
+variable "cpu_limit" {
+  description = "CPU that all pods in the namespace may request"
+  type        = string
+  default     = "4"
+}
+
+variable "memory_limit" {
+  description = "Memory that all pods in the namespace may use"
+  type        = string
+  default     = "8Gi"
+}

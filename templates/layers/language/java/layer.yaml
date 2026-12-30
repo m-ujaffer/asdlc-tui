@@ -1,0 +1,38 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/java
+version: 1.0.0
+title: Java
+description: Java 21 with Maven, google-java-format and JaCoCo
+axis: language
+maturity: stable
+value: java
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service, shared-lib]
+vars:
+  requirement_test_id: src/test/java/app/RequirementsTest.java::test_{id}
+  source_root: src/main
+  dependabot: maven
+  commands:
+    setup: [mvn --batch-mode --quiet dependency:go-offline]
+    format: [mvn --batch-mode --quiet spotless:apply]
+    format_check: [mvn --batch-mode --quiet spotless:check]
+    typecheck: [mvn --batch-mode --quiet test-compile]
+    test: [mvn --batch-mode --quiet verify]
+    audit_deps:
+      - "docker run --rm --volume \"$$PWD:/work:ro\" --workdir /work aquasec/trivy:0.77.0 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 ."
+    verify_model: ["asdlc-init audit --only model ."]
+  allowed_commands: ["mvn test *", "mvn verify *"]
+  tools: ["Java 21 or later, with [Maven](https://maven.apache.org/install.html) 3.9"]
+  gitignore: [target/]
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/java:21
+    features: {"ghcr.io/devcontainers/features/java:1": {version: none, installMaven: "true"}}
+  ci:
+    github_setup: |-
+      - name: Java 21
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+    image: maven:3-eclipse-temurin-21
+  directories:
+    - {path: src/main/java/app/, purpose: The code}
+    - {path: src/test/java/app/, purpose: "Unit and requirement tests"}

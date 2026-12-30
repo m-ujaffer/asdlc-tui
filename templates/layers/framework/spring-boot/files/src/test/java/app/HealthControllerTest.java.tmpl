@@ -1,0 +1,38 @@
+package app;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(HealthController.class)
+@TestPropertySource(properties = "app.kill-switch=true")
+class HealthControllerTest {
+  @Autowired private MockMvc http;
+
+  @Test
+  void healthRoutesAnswer() throws Exception {
+    for (String path : new String[] {"/health/live", "/health/ready"}) {
+      http.perform(get(path))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.status").value("ok"));
+    }
+  }
+
+  @Test
+  void agentStatusShowsTheKillSwitch() throws Exception {
+    http.perform(get("/health/agent"))
+        .andExpect(jsonPath("$.component_id").value(AgentStatus.COMPONENT))
+        .andExpect(jsonPath("$.status").value("stopped"));
+  }
+
+  @Test
+  void otherRoutesDoNotExist() throws Exception {
+    http.perform(get("/private")).andExpect(status().isNotFound());
+  }
+}

@@ -1,0 +1,12 @@
+package app;
+
+/** The answer of /health/agent, which the Control Tower reads. */
+public record AgentStatus(String component_id, String autonomy_level, String status) {
+  static final String COMPONENT = "<% .Name %>";
+  static final String AUTONOMY = "<% .Spec.Tower.Autonomy %>";
+
+  /** The status of this component. */
+  public static AgentStatus of(boolean killSwitch) {
+    return new AgentStatus(COMPONENT, AUTONOMY, killSwitch ? "stopped" : "ok");
+  }
+}

@@ -1,0 +1,20 @@
+<% if .Traces %>using Xunit;
+
+<% end %>namespace App.Tests;
+
+/// <summary>
+/// One test per requirement in model/component-slice.yaml. A planned
+/// requirement is skipped. When you implement it, write the real test, remove
+/// Skip, and set the status to verified in model/traceability.yaml.
+/// </summary>
+public class RequirementsTests
+{
+<%- range $i, $t := .Traces %>
+<%- if $i %>
+<% end %>
+    [Fact(Skip = "<% .RequirementID %> is planned")]
+    public void <% replace "tests/RequirementsTests.cs::" "" .TestCaseID %>()
+    {
+    }
+<%- end %>
+}

@@ -1,0 +1,14 @@
+# syntax=docker/dockerfile:1
+ARG REGISTRY=
+FROM ${REGISTRY}rust:1.100-slim-trixie AS build
+WORKDIR /app
+COPY . .
+# The image already has the toolchain.
+RUN rm rust-toolchain.toml && cargo build --release --locked && mv target/release/<% .Name %> /app/server
+
+FROM ${REGISTRY}gcr.io/distroless/cc-debian13:nonroot
+COPY --from=build /app/server /server
+ENV HOST=0.0.0.0 PORT=<% .V.port %>
+USER 65532:65532
+EXPOSE <% .V.port %>
+ENTRYPOINT ["/server"]

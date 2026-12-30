@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/java-library
+version: 1.0.0
+title: Java library
+description: Package with a unit test
+axis: overlay
+maturity: baseline
+when: {language: [java], component: [shared-lib]}
+vars:
+  commands:
+    build: [mvn --batch-mode --quiet package]
+    run: ["@echo A library has nothing to run"]

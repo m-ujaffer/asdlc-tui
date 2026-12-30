@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+ARG REGISTRY=
+FROM ${REGISTRY}mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /app
+COPY global.json Directory.Build.props ./
+COPY src ./src
+RUN dotnet publish src --configuration Release --output /out
+
+# A chiseled image: no shell and no package manager.
+FROM ${REGISTRY}mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
+WORKDIR /app
+COPY --from=build /out ./
+ENV HOST=0.0.0.0 PORT=<% .V.port %>
+USER 65532:65532
+EXPOSE <% .V.port %>
+ENTRYPOINT ["dotnet", "App.dll"]

@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/blazor
+version: 1.0.0
+title: Blazor
+description: interactive web pages in C#
+axis: framework
+maturity: baseline
+value: blazor
+recommended: true
+supports:
+  component: [web-ui]
+  language: [csharp]

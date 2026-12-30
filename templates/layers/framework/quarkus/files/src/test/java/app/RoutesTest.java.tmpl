@@ -1,0 +1,21 @@
+package app;
+
+import static io.restassured.RestAssured.get;
+import static org.hamcrest.Matchers.equalTo;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
+
+@QuarkusTest
+class RoutesTest {
+  @Test
+  void healthRoutesAnswer() {
+    get("/health/live").then().statusCode(200).body("status", equalTo("ok"));
+    get("/health/ready").then().statusCode(200).body("status", equalTo("ok"));
+    get("/health/agent")
+        .then()
+        .statusCode(200)
+        .body("component_id", equalTo(AgentStatus.COMPONENT));
+    get("/private").then().statusCode(404);
+  }
+}

@@ -1,0 +1,11 @@
+//! One test per requirement in model/component-slice.yaml.
+//!
+//! A planned requirement is ignored. When you implement it, write the real
+//! test, remove the attribute, and set the status to verified in
+//! model/traceability.yaml.
+<%- range .Traces %>
+
+#[test]
+#[ignore = "<% .RequirementID %> is planned"]
+fn <% replace "tests/requirements.rs::" "" .TestCaseID %>() {}
+<%- end %>
