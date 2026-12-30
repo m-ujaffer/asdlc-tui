@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -78,7 +79,7 @@ func (b backend) Create(ctx context.Context, p *scaffold.Plan, o tui.CreateOptio
 	if err := p.Write(o.Dir); err != nil {
 		return nil, err
 	}
-	out := append(p.Diagnostics, b.engine.Post(ctx, p, o.Dir, scaffold.PostOptions{Git: o.Git, Run: b.app.Run})...)
+	out := slices.Concat(p.Diagnostics, b.engine.Post(ctx, p, o.Dir, scaffold.PostOptions{Git: o.Git, Run: b.app.Run}))
 	if o.Register {
 		d := plugin.Diagnostic{Level: plugin.LevelInfo}
 		agent, err := b.app.register(ctx, o.Dir, p.Manifest)

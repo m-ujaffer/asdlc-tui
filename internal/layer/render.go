@@ -118,7 +118,7 @@ var funcs = template.FuncMap{
 		}
 		return out
 	},
-	"replace": func(old, new, v string) string { return strings.ReplaceAll(v, old, new) },
+	"replace": func(from, to, v string) string { return strings.ReplaceAll(v, from, to) },
 }
 
 func toJSON(v any) (string, error) {

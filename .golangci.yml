@@ -1,0 +1,18 @@
+version: "2"
+linters:
+  enable: [bodyclose, errorlint, gocritic, gosec, misspell, nolintlint, revive, unconvert, unparam]
+  settings:
+    gosec:
+      excludes:
+        - G301 # generated repositories use normal directory modes
+        - G302
+        - G304 # reading paths that the user names is the purpose of the tool
+        - G306
+        - G703 # repeats G304
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go|testkit
+        linters: [gosec, unparam, revive, bodyclose]
+formatters:
+  enable: [gofmt]

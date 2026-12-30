@@ -76,8 +76,9 @@ func (e *Engine) Plan(ctx context.Context, s spec.Spec, b *model.Binding) (*Plan
 	}
 	componentID := s.Repo.Name
 	p.Manifest = manifest.New(s, componentID, e.ToolVersion, e.Source, layers, files, e.Host.Plugins)
-	p.Files = append(files, layer.File{Path: manifest.File, Content: p.Manifest.Bytes(), Mode: 0o644, Layer: "kernel"})
-	sort.Slice(p.Files, func(i, j int) bool { return p.Files[i].Path < p.Files[j].Path })
+	files = append(files, layer.File{Path: manifest.File, Content: p.Manifest.Bytes(), Mode: 0o644, Layer: "kernel"})
+	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	p.Files = files
 	return p, nil
 }
 

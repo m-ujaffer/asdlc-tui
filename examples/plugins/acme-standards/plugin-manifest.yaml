@@ -1,0 +1,8 @@
+api_version: asdlc.dev/v1
+kind: Plugin
+name: acme-standards
+version: 1.0.0
+description: Adds the PCI checklist to enterprise repositories
+contract_version: 1
+type: declarative
+layers: layers

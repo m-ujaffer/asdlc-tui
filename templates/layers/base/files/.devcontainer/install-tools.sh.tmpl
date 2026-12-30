@@ -5,10 +5,11 @@ set -eu
 
 LEFTHOOK=2.3.3
 GITLEAKS=8.30.1
+ASDLC_INIT=<% .ToolVersion %>
 
 case "$(uname -m)" in
-x86_64 | amd64) gitleaks_arch=x64 lefthook_arch=x86_64 ;;
-aarch64 | arm64) gitleaks_arch=arm64 lefthook_arch=arm64 ;;
+x86_64 | amd64) gitleaks_arch=x64 lefthook_arch=x86_64 go_arch=amd64 ;;
+aarch64 | arm64) gitleaks_arch=arm64 lefthook_arch=arm64 go_arch=arm64 ;;
 *) echo "Unsupported machine: $(uname -m)" >&2; exit 1 ;;
 esac
 
@@ -34,6 +35,13 @@ $sudo install -m 0755 gitleaks "$target/gitleaks"
 file="lefthook_${LEFTHOOK}_Linux_${lefthook_arch}"
 fetch "https://github.com/evilmartians/lefthook/releases/download/v$LEFTHOOK" "$file" lefthook_checksums.txt
 $sudo install -m 0755 "$file" "$target/lefthook"
+
+# asdlc-init runs the audit, the sync and some model checks.
+if ! command -v asdlc-init >/dev/null 2>&1; then
+	file="asdlc-init_linux_${go_arch}"
+	fetch "https://github.com/m-ujaffer/asdlc-tui/releases/download/v$ASDLC_INIT" "$file" checksums.txt
+	$sudo install -m 0755 "$file" "$target/asdlc-init"
+fi
 <% range .V.install_tools %>
 <% . %>
 <% end -%>

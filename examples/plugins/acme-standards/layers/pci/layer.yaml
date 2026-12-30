@@ -1,0 +1,8 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/acme-pci
+version: 1.0.0
+title: PCI checklist
+axis: overlay
+when: { tier: [enterprise-prod] }
+managed: [docs/PCI.md]

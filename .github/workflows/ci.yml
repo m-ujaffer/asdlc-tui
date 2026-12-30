@@ -1,0 +1,71 @@
+name: ci
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+      - run: make lint
+      - run: make cover
+      - run: make race
+      - run: make vuln
+
+  # Creates the complete stacks and runs their own quality gate.
+  generated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { spec: fraud-agent, component: FraudAgent }
+          - { spec: analyst-console, component: AnalystConsole }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build and install asdlc-init
+        run: make build && sudo install -m 0755 bin/asdlc-init /usr/local/bin/asdlc-init
+      - name: Create the repository
+        env:
+          SPEC: ${{ matrix.spec }}
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          asdlc-init new --config "examples/specs/$SPEC.yaml" --from-model examples/models/payments-system.yaml \
+            --component "$COMPONENT" --non-interactive --output "$RUNNER_TEMP/repo"
+      - name: Run its quality gate
+        run: |
+          cd "$RUNNER_TEMP/repo"
+          TOOLS_DIR=/usr/local/bin sh .devcontainer/install-tools.sh
+          make setup
+          make verify-all
+          asdlc-init audit
+      - name: Build its image
+        run: docker build --tag repo:ci "$RUNNER_TEMP/repo"

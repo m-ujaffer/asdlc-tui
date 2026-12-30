@@ -162,7 +162,7 @@ func walkFiles(dir string, visit func(rel string, data []byte) error) error {
 		if !d.Type().IsRegular() {
 			return fmt.Errorf("%s is not a regular file", rel)
 		}
-		data, err := os.ReadFile(p)
+		data, err := os.ReadFile(p) //nolint:gosec // links are refused above, and dir is the caller's own directory
 		if err != nil {
 			return err
 		}

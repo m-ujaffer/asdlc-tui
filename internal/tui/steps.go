@@ -122,9 +122,9 @@ func choose(title, description string, value *string, opts []huh.Option[string])
 	return huh.NewSelect[string]().Title(title).Description(description).Options(opts...).Value(value)
 }
 
-func (w *Wizard) axis(axis, title, description string, value *string) *huh.Select[string] {
+func (w *Wizard) axis(axis, title string, value *string) *huh.Select[string] {
 	selection := w.a.spec.Selection()
-	return choose(title, description, value, options(w.backend.Catalog().Compatible(axis, selection)))
+	return choose(title, "", value, options(w.backend.Catalog().Compatible(axis, selection)))
 }
 
 // groups builds the form for a step.
@@ -183,14 +183,14 @@ func (w *Wizard) groups(s step) []*huh.Group {
 		}
 		return one(choose("Framework", "", &a.spec.Framework, options(opts)))
 	case stepRuntime:
-		return one(w.axis(spec.AxisRuntime, "Where will it run?", "", &a.spec.Runtime))
+		return one(w.axis(spec.AxisRuntime, "Where will it run?", &a.spec.Runtime))
 	case stepQuality:
 		q := &a.spec.Quality
 		return one(
-			w.axis(spec.AxisTier, "Strictness", "", &q.Tier),
+			w.axis(spec.AxisTier, "Strictness", &q.Tier),
 			huh.NewInput().Title("Minimum test coverage").Description("Percent. enterprise-prod needs at least 80").
 				Value(&a.coverage).Validate(func(v string) error { return validateCoverage(q.Tier, v) }),
-			w.axis(spec.AxisCI, "CI provider", "", &q.CI),
+			w.axis(spec.AxisCI, "CI provider", &q.CI),
 			huh.NewConfirm().Title("Add OpenTelemetry tracing, metrics and JSON logs?").Affirmative("Yes").Negative("No").Value(&q.Observability),
 		)
 	case stepTower:
@@ -198,7 +198,7 @@ func (w *Wizard) groups(s step) []*huh.Group {
 		connected := func() bool { return t.Mode != spec.TowerConnected }
 		return []*huh.Group{
 			huh.NewGroup(
-				w.axis(spec.AxisTower, "How does this repository report to the Control Tower?", "", &t.Mode),
+				w.axis(spec.AxisTower, "How does this repository report to the Control Tower?", &t.Mode),
 			),
 			huh.NewGroup(
 				huh.NewInput().Title("Control Tower URL").Placeholder("https://tower.example.com").Value(&t.URL).Validate(spec.ValidateTowerURL),

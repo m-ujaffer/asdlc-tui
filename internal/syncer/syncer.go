@@ -194,7 +194,7 @@ func FromTower(ctx context.Context, api tower.API, dir string) (*Result, error) 
 		if !canGovern(rel) {
 			return fmt.Errorf("the governance bundle contains %s, which is not a governance file", rel)
 		}
-		data, err := os.ReadFile(p)
+		data, err := os.ReadFile(p) //nolint:gosec // a private temporary directory without links
 		w.files[rel] = layer.File{Path: rel, Content: data, Mode: fileMode(dir, rel)}
 		return err
 	})
