@@ -180,6 +180,13 @@ func TestLoadOverHTTP(t *testing.T) {
 	}
 }
 
+func TestEncodedContractPathStaysInside(t *testing.T) {
+	got, err := sibling("https://example.com/models/m.yaml", "%2e%2e/secret.yaml")
+	if err != nil || got != "https://example.com/models/%252e%252e/secret.yaml" {
+		t.Errorf("got %q, %v", got, err)
+	}
+}
+
 const sysml = `[
  {"@id":"p","@type":"Package","declaredName":"Payments"},
  {"@id":"v","@type":"AttributeUsage","declaredName":"version","value":"1.4.0","owner":{"@id":"p"}},

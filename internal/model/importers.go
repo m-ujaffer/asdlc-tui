@@ -116,7 +116,12 @@ func sibling(base, ref string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return u.JoinPath("..", ref).String(), nil
+		// Escaping keeps an encoded "%2e%2e" from turning into "..".
+		parts := []string{".."}
+		for _, p := range strings.Split(ref, "/") {
+			parts = append(parts, url.PathEscape(p))
+		}
+		return u.JoinPath(parts...).String(), nil //nolint:gosec // every segment is escaped above
 	}
 	return filepath.Join(filepath.Dir(localPath(base)), ref), nil
 }
