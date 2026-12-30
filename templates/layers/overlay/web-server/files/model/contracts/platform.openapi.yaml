@@ -1,0 +1,22 @@
+# Routes of the static server.
+openapi: 3.1.0
+info: { title: platform, version: 1.0.0 }
+paths:
+  /config.json:
+    get:
+      responses: { "200": { description: Runtime settings for the browser } }
+  /health/live:
+    get:
+      responses: { "200": { description: The process runs } }
+  /health/ready:
+    get:
+      responses: { "200": { description: Ready for traffic } }
+  /health/agent:
+    get:
+      responses: { "200": { description: "Status, autonomy level and kill switch" } }
+  /otlp/v1/traces:
+    post:
+      responses:
+        "204": { description: Accepted }
+        "403": { description: The request came from another site }
+        "413": { description: Too large }

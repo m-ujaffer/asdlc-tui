@@ -1,0 +1,44 @@
+// Package app builds the HTTP service.
+package app
+
+import (
+	"fmt"
+	"strconv"
+)
+
+// Settings is everything the service needs from outside.
+type Settings struct {
+	Host, Port string
+	KillSwitch bool
+}
+
+// LoadSettings reads the environment. A wrong value stops the start.
+func LoadSettings(env func(string) string) (Settings, error) {
+	s := Settings{Host: env("HOST"), Port: env("PORT"), KillSwitch: env("AGENT_KILL_SWITCH") == "true"}
+	if s.Host == "" {
+		s.Host = "127.0.0.1"
+	}
+	if s.Port == "" {
+		s.Port = "<% .V.port %>"
+	}
+	if _, err := strconv.ParseUint(s.Port, 10, 16); err != nil {
+		return Settings{}, fmt.Errorf("PORT %q is not a port number", s.Port)
+	}
+	return s, nil
+}
+
+// Status is the answer of /health/agent, which the Control Tower reads.
+type Status struct {
+	ComponentID   string `json:"component_id"`
+	AutonomyLevel string `json:"autonomy_level"`
+	Status        string `json:"status"`
+}
+
+// Status reports whether the service may work.
+func (s Settings) Status() Status {
+	status := "ok"
+	if s.KillSwitch {
+		status = "stopped"
+	}
+	return Status{ComponentID: "<% .Name %>", AutonomyLevel: "<% .Spec.Tower.Autonomy %>", Status: status}
+}

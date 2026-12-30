@@ -1,0 +1,30 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { startApp } from "../../src/app.<% .V.source_ext %>";
+import { loadSettings } from "../../src/settings.<% .V.source_ext %>";
+
+let app<% if eq .Spec.Language "typescript" %>: Awaited<ReturnType<typeof startApp>><% end %>;
+
+beforeAll(async () => {
+  app = await startApp(loadSettings({ PORT: "0", AGENT_KILL_SWITCH: "true" }));
+});
+afterAll(() => app.close());
+
+test("the health routes answer", async () => {
+  for (const name of ["live", "ready"]) {
+    const response = await fetch(`http://127.0.0.1:${app.port}/health/${name}`);
+    expect(await response.json()).toEqual({ status: "ok" });
+  }
+});
+
+test("the agent status shows the kill switch", async () => {
+  const response = await fetch(`http://127.0.0.1:${app.port}/health/agent`);
+  expect(await response.json()).toMatchObject({ component_id: "<% .Name %>", status: "stopped" });
+});
+
+test("other routes do not exist", async () => {
+  expect((await fetch(`http://127.0.0.1:${app.port}/private`)).status).toBe(404);
+});
+
+test("a wrong port stops the start", () => {
+  expect(() => loadSettings({ PORT: "many" })).toThrow("PORT");
+});

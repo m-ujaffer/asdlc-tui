@@ -1,0 +1,15 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/react-starter
+version: 1.0.0
+title: React starter for JavaScript
+description: One page with React
+axis: overlay
+maturity: baseline
+when:
+  language: [javascript]
+  framework: [react]
+vars:
+  node:
+    dependencies: {react: 19.3.1, react-dom: 19.3.1}
+    dev: {"@vitejs/plugin-react": 6.4.0, "@testing-library/react": 16.3.3, "@testing-library/dom": 10.4.1}

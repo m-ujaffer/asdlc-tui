@@ -1,0 +1,19 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/web-starter
+version: 1.0.0
+title: Web starter
+description: Vite application with one page and a test
+axis: overlay
+maturity: baseline
+when:
+  language: [typescript, javascript]
+  component: [web-ui]
+excludes:
+  - {language: [typescript], framework: [react]}
+vars:
+  commands:
+    verify_model: ["asdlc-init audit --only model ."]
+  directories:
+    - {path: src/, purpose: The application}
+    - {path: tests/, purpose: "Unit and requirement tests"}

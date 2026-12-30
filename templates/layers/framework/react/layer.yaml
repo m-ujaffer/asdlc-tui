@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/react
+version: 1.0.0
+title: React
+description: Components with React and Vite
+axis: framework
+value: react
+maturity: stable
+recommended: true
+supports:
+  component: [web-ui]
+  language: [typescript, javascript]

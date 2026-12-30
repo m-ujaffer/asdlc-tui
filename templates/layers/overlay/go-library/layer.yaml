@@ -1,0 +1,15 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/go-library
+version: 1.0.0
+title: Go library
+description: Package with a unit test
+axis: overlay
+maturity: baseline
+when: {language: [go], component: [shared-lib]}
+vars:
+  source_root: .
+  go: {cover: .}
+  commands:
+    build: [go build ./...]
+    run: ["@echo A library has nothing to run"]

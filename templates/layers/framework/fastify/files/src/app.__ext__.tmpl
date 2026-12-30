@@ -1,0 +1,13 @@
+import Fastify from "fastify";
+import { agentStatus } from "./health.<% .V.source_ext %>";
+<% if eq .Spec.Language "typescript" %>import type { Settings } from "./settings.ts";
+<% end %>
+/** Starts the service and returns the port it uses. */
+export async function startApp(settings<% if eq .Spec.Language "typescript" %>: Settings<% end %>) {
+  const app = Fastify({ bodyLimit: 1024 * 1024, requestTimeout: 30_000 });
+  app.get("/health/live", async () => ({ status: "ok" }));
+  app.get("/health/ready", async () => ({ status: "ok" }));
+  app.get("/health/agent", async () => agentStatus(settings));
+  const url = await app.listen({ host: settings.host, port: settings.port });
+  return { port: Number(new URL(url).port), close: () => app.close() };
+}

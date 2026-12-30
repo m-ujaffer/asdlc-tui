@@ -1,0 +1,28 @@
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const server = "http://localhost:<% .V.port %>";
+
+export default defineConfig({
+  plugins: [react()],
+  // For `pnpm run dev`: `pnpm run start` answers these in a second terminal.
+  server: { proxy: { "/config.json": server, "/health": server, "/otlp": server } },
+  test: {
+    include: ["tests/**/*.test.{ts,tsx}"],
+    setupFiles: ["tests/setup.ts"],
+    restoreMocks: true,
+    unstubGlobals: true,
+    coverage: {
+      enabled: true,
+      include: ["src/**/*.{ts,tsx}", "server/**/*.ts"],
+      exclude: ["src/main.tsx", "server/main.ts"],
+      reporter: ["text"],
+      thresholds: {
+        statements: <% .Spec.Quality.Coverage %>,
+        branches: <% .Spec.Quality.Coverage %>,
+        functions: <% .Spec.Quality.Coverage %>,
+        lines: <% .Spec.Quality.Coverage %>,
+      },
+    },
+  },
+});

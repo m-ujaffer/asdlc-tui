@@ -1,0 +1,49 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type echoInput struct {
+	Text string `json:"text" jsonschema:"The text to repeat"`
+}
+
+func echo(_ context.Context, _ *mcp.CallToolRequest, in echoInput) (*mcp.CallToolResult, any, error) {
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: in.Text}}}, nil, nil
+}
+
+// New returns the health routes and the MCP endpoint.
+func New(settings Settings) http.Handler {
+	server := mcp.NewServer(&mcp.Implementation{Name: "<% .Name %>", Version: "0.1.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{Name: "echo", Description: "Repeat a text. Use it to check that tools work."}, echo)
+	tools := mcp.NewStreamableHTTPHandler(
+		func(*http.Request) *mcp.Server { return server },
+		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true},
+	)
+
+	mux := http.NewServeMux()
+	ok := func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, map[string]string{"status": "ok"}) }
+	mux.HandleFunc("GET /health/live", ok)
+	mux.HandleFunc("GET /health/ready", ok)
+	mux.HandleFunc("GET /health/agent", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, settings.Status())
+	})
+	mux.HandleFunc("POST /mcp", func(w http.ResponseWriter, r *http.Request) {
+		if settings.KillSwitch {
+			http.Error(w, "This service is stopped", http.StatusServiceUnavailable)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		tools.ServeHTTP(w, r)
+	})
+	return mux
+}
+
+func writeJSON(w http.ResponseWriter, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(body) // the client is gone if this fails
+}

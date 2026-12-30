@@ -1,0 +1,17 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+
+/** Creates a server with every tool. Each request gets its own. */
+export function createMcpServer() {
+  const server = new McpServer({ name: "tools", version: "0.1.0" });
+  server.registerTool(
+    "echo",
+    {
+      description: "Repeat a text. Use it to check that tools work.",
+      inputSchema: z.object({ text: z.string().min(1).max(1000) }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ text }) => ({ content: [{ type: "text", text }] }),
+  );
+  return server;
+}

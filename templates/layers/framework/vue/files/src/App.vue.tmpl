@@ -1,0 +1,14 @@
+<script setup<% if eq .Spec.Language "typescript" %> lang="ts"<% end %>>
+import { ref } from "vue";
+
+const name = ref("");
+</script>
+
+<template>
+  <main>
+    <h1><% .Name %></h1>
+    <label for="name">Your name</label>
+    <input id="name" v-model="name" maxlength="100" autocomplete="given-name" />
+    <p role="status">Hello{{ name && `, ${name}` }}!</p>
+  </main>
+</template>

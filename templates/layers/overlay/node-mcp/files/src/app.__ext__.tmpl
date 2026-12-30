@@ -1,0 +1,34 @@
+import { once } from "node:events";
+<% if eq .Spec.Language "typescript" %>import type { AddressInfo } from "node:net";
+<% end %>import { toNodeHandler } from "@modelcontextprotocol/node";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import express from "express";
+import { agentStatus } from "./health.<% .V.source_ext %>";
+<% if eq .Spec.Language "typescript" %>import type { Settings } from "./settings.ts";
+<% end %>import { createMcpServer } from "./tools.<% .V.source_ext %>";
+
+/** Starts the service and returns the port it uses. */
+export async function startApp(settings<% if eq .Spec.Language "typescript" %>: Settings<% end %>) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.get(["/health/live", "/health/ready"], (_request, response) => {
+    response.json({ status: "ok" });
+  });
+  app.get("/health/agent", (_request, response) => {
+    response.json(agentStatus(settings));
+  });
+  const mcp = toNodeHandler(createMcpHandler(createMcpServer), { maxRequestBodySize: 1024 * 1024 });
+  app.post("/mcp", async (request, response) => {
+    if (settings.killSwitch) {
+      response.status(503).json({ error: "This service is stopped" });
+      return;
+    }
+    await mcp(request, response);
+  });
+  const server = app.listen(settings.port, settings.host);
+  await once(server, "listening");
+  return {
+    port: <% if eq .Spec.Language "typescript" %>(server.address() as AddressInfo).port<% else %>server.address().port<% end %>,
+    close: () => server.close(),
+  };
+}

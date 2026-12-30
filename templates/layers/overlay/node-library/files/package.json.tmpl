@@ -1,0 +1,4 @@
+{
+  "files": ["<% if eq .Spec.Language "typescript" %>dist<% else %>src<% end %>"],
+  "exports": <% if eq .Spec.Language "typescript" %>{ "types": "./dist/index.d.ts", "default": "./dist/index.js" }<% else %>"./src/index.js"<% end %>
+}

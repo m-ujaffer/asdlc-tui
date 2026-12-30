@@ -1,0 +1,51 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/node
+version: 1.0.0
+title: Node.js toolchain
+description: package.json, Biome, Vitest and pnpm for TypeScript and JavaScript
+axis: overlay
+order: 110
+maturity: stable
+when:
+  language: [typescript, javascript]
+managed: [.node-version]
+vars:
+  node:
+    scripts: {}
+    dependencies: {}
+    dev:
+      "@biomejs/biome": 2.6.12
+      "@vitest/coverage-v8": 5.1.2
+      vitest: 5.1.2
+      yaml: 2.9.1
+  dependabot: npm
+  commands:
+    setup: ["@if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi"]
+    format: [pnpm exec biome check --write --linter-enabled=false .]
+    format_check: [pnpm exec biome check --linter-enabled=false .]
+    lint: [pnpm exec biome lint --error-on-warnings .]
+    test: [pnpm exec vitest run --coverage]
+    audit_deps: [pnpm audit --audit-level high]
+  check_files: node tools/check-files.mjs
+  format_file:
+    .ts: [pnpm, exec, biome, format, --write, "{file}"]
+    .tsx: [pnpm, exec, biome, format, --write, "{file}"]
+    .js: [pnpm, exec, biome, format, --write, "{file}"]
+    .jsx: [pnpm, exec, biome, format, --write, "{file}"]
+    .css: [pnpm, exec, biome, format, --write, "{file}"]
+  allowed_commands: ["pnpm exec vitest *", "pnpm exec biome *", "pnpm exec tsc *", "pnpm install --frozen-lockfile"]
+  tools: ["Node.js 24 or later, with [`pnpm`](https://pnpm.io/installation)"]
+  gitignore: [node_modules/, dist/, coverage/, "*.tsbuildinfo"]
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/javascript-node:24
+  install_tools:
+    - |-
+      # package.json names the exact pnpm version.
+      command -v pnpm >/dev/null 2>&1 || npm install --global pnpm@12.31.0
+  ci:
+    github_setup: |-
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+    image: node:24-trixie

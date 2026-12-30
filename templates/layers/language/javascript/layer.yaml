@@ -1,0 +1,18 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/javascript
+version: 1.0.0
+title: JavaScript
+description: JavaScript on Node.js 24 with pnpm, Biome and Vitest
+axis: language
+value: javascript
+maturity: stable
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service, web-ui, shared-lib]
+vars:
+  source_ext: js
+  node:
+    ext: .js
+  requirement_test_id: "tests/requirements/requirements.test.js::{id}"
+  commands:
+    typecheck: ["@echo JavaScript has no type check"]

@@ -1,0 +1,10 @@
+<script<% if eq .Spec.Language "typescript" %> lang="ts"<% end %>>
+let name = $state("");
+</script>
+
+<main>
+  <h1><% .Name %></h1>
+  <label for="name">Your name</label>
+  <input id="name" bind:value={name} maxlength="100" autocomplete="given-name" />
+  <p role="status">Hello{name && `, ${name}`}!</p>
+</main>

@@ -1,0 +1,31 @@
+import { afterEach, expect, test } from "vitest";
+import { startApp } from "../../src/app.<% .V.source_ext %>";
+import { loadSettings } from "../../src/settings.<% .V.source_ext %>";
+
+let app<% if eq .Spec.Language "typescript" %>: Awaited<ReturnType<typeof startApp>> | undefined<% end %>;
+afterEach(() => app?.close());
+
+async function call(method<% if eq .Spec.Language "typescript" %>: string<% end %>, params<% if eq .Spec.Language "typescript" %>: object<% end %>, env = {}) {
+  app = await startApp(loadSettings({ PORT: "0", ...env }));
+  return fetch(`http://127.0.0.1:${app.port}/mcp`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json, text/event-stream",
+      "Content-Type": "application/json",
+      "MCP-Protocol-Version": "2025-06-18",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+}
+
+test("the echo tool is listed and answers", async () => {
+  const listed = await call("tools/list", {});
+  expect(await listed.text()).toContain("Repeat a text");
+  app?.close();
+  const answered = await call("tools/call", { name: "echo", arguments: { text: "ping" } });
+  expect(await answered.text()).toContain('"text":"ping"');
+});
+
+test("the kill switch refuses calls", async () => {
+  expect((await call("tools/list", {}, { AGENT_KILL_SWITCH: "true" })).status).toBe(503);
+});

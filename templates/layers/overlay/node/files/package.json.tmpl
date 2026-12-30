@@ -1,0 +1,12 @@
+{
+  "name": <% json .Name %>,
+  "version": "0.1.0",
+  "description": <% json .Spec.Repo.Description %>,
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": { "node": ">=22.18" },
+  "scripts": <% jsonIndent 2 .V.node.scripts %>,
+  "dependencies": <% jsonIndent 2 .V.node.dependencies %>,
+  "devDependencies": <% jsonIndent 2 .V.node.dev %>
+}

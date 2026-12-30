@@ -1,0 +1,10 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/svelte";
+import { expect, test } from "vitest";
+import App from "../../src/App.svelte";
+
+test("the page greets by name and shows markup as text", async () => {
+  render(App);
+  await fireEvent.input(screen.getByLabelText("Your name"), { target: { value: "<b>Sam</b>" } });
+  expect(screen.getByRole("status").textContent).toBe("Hello, <b>Sam</b>!");
+});

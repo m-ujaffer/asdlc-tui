@@ -1,0 +1,15 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/nestjs
+version: 1.0.0
+title: NestJS
+description: structured services with modules and dependency injection
+axis: framework
+maturity: baseline
+value: nestjs
+supports:
+  component: [api-service, orchestrator, agent-service]
+  language: [typescript]
+vars:
+  node:
+    dependencies: {"@nestjs/common": 12.8.0, "@nestjs/core": 12.8.0, "@nestjs/platform-express": 12.8.0, reflect-metadata: 0.2.2, rxjs: 7.8.2}

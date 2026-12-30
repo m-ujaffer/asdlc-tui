@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/gin
+version: 1.0.0
+title: Gin
+description: popular HTTP framework with middleware
+axis: framework
+maturity: baseline
+value: gin
+supports: {component: [api-service, orchestrator, agent-service], language: [go]}
+vars:
+  go: {require: [github.com/gin-gonic/gin v1.13.0]}

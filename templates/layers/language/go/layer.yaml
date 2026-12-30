@@ -1,0 +1,48 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/go
+version: 1.0.0
+title: Go
+description: Go 1.27 with golangci-lint and a coverage gate
+axis: language
+value: go
+maturity: stable
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service, shared-lib]
+vars:
+  go:
+    require: []
+    cover: ./internal/...
+  source_root: internal
+  dependabot: gomod
+  requirement_test_id: tests/requirements/requirements_test.go::Test_{id}
+  commands:
+    setup: [go mod tidy, go mod download]
+    format: [golangci-lint fmt]
+    format_check: [golangci-lint fmt --diff]
+    typecheck: [go vet ./...]
+    lint: [golangci-lint run --allow-parallel-runners]
+    test:
+      - go test -race -coverprofile=coverage.out -coverpkg=<% .V.go.cover %> ./...
+      - sh scripts/coverage.sh coverage.out <% .Spec.Quality.Coverage %>
+    audit_deps: ["go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./..."]
+    verify_model: ["asdlc-init audit --only model ."]
+  format_file:
+    .go: [gofmt, -w, "{file}"]
+  allowed_commands: ["go test *", "go vet *", "golangci-lint run *"]
+  tools: ["[Go](https://go.dev/dl/) 1.27 or later", "[golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2"]
+  gitignore: [/bin/, coverage.out]
+  editorconfig: [{files: "{*.go,go.mod}", style: tab, size: 4}]
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/go:1.27
+  install_tools:
+    - |-
+      command -v golangci-lint >/dev/null 2>&1 || GOBIN="$target" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+  ci:
+    github_setup: |-
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+    image: golang:1.27-trixie
+  directories:
+    - {path: tests/, purpose: Requirement tests. Unit tests sit beside the code}

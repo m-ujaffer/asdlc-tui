@@ -1,0 +1,46 @@
+package app
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func get(t *testing.T, s Settings, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	New(s).ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+	return recorder
+}
+
+func TestHealthRoutes(t *testing.T) {
+	for path, want := range map[string]string{
+		"/health/live":  `"status":"ok"`,
+		"/health/ready": `"status":"ok"`,
+		"/health/agent": `"component_id":"<% .Name %>"`,
+	} {
+		if r := get(t, Settings{}, path); r.Code != http.StatusOK || !strings.Contains(r.Body.String(), want) {
+			t.Errorf("%s answered %d %s", path, r.Code, r.Body)
+		}
+	}
+	if r := get(t, Settings{}, "/private"); r.Code != http.StatusNotFound {
+		t.Errorf("an unknown path answered %d", r.Code)
+	}
+}
+
+func TestKillSwitchShowsInTheStatus(t *testing.T) {
+	if r := get(t, Settings{KillSwitch: true}, "/health/agent"); !strings.Contains(r.Body.String(), `"stopped"`) {
+		t.Errorf("got %s", r.Body)
+	}
+}
+
+func TestLoadSettings(t *testing.T) {
+	s, err := LoadSettings(func(string) string { return "" })
+	if err != nil || s.Host != "127.0.0.1" || s.Port != "<% .V.port %>" {
+		t.Errorf("got %+v, %v", s, err)
+	}
+	if _, err := LoadSettings(func(string) string { return "many" }); err == nil {
+		t.Error("a wrong port must stop the start")
+	}
+}

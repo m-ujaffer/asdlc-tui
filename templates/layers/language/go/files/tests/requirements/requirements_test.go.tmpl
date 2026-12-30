@@ -1,0 +1,16 @@
+// Package requirements has one test per requirement in
+// model/component-slice.yaml.
+//
+// A planned requirement is skipped. When you implement it, write the real
+// test, and set the status to verified in model/traceability.yaml.
+package requirements
+<%- if .Traces %>
+
+import "testing"
+<%- range .Traces %>
+
+func <% replace "tests/requirements/requirements_test.go::" "" .TestCaseID %>(t *testing.T) {
+	t.Skip("<% .RequirementID %> is planned")
+}
+<%- end %>
+<%- end %>

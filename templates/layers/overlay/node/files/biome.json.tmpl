@@ -1,0 +1,39 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": {
+    "includes": [
+      "src/**",
+      "server/**",
+      "tests/**",
+      "tools/**",
+      "config/**",
+      "*.ts",
+      "*.js",
+      "!**/dist"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+<%- if eq .Spec.Framework "nestjs" %>
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
+<%- end %>
+<%- if or (eq .Spec.Framework "vue") (eq .Spec.Framework "svelte") %>
+  "overrides": [
+    {
+      "includes": ["**/*.vue", "**/*.svelte"],
+      "linter": {
+        "rules": {
+          "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" }
+        }
+      }
+    }
+  ],
+<%- end %>
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noConsole": { "level": "error", "options": { "allow": ["error", "info", "warn"] } }
+      }
+    }
+  }
+}

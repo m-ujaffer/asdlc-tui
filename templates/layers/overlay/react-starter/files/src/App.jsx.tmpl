@@ -1,0 +1,20 @@
+import { useId, useState } from "react";
+
+export function App() {
+  const id = useId();
+  const [name, setName] = useState("");
+  return (
+    <main>
+      <h1><% .Name %></h1>
+      <label htmlFor={id}>Your name</label>
+      <input
+        id={id}
+        value={name}
+        maxLength={100}
+        autoComplete="given-name"
+        onChange={(event) => setName(event.target.value)}
+      />
+      <p role="status">Hello{name && `, ${name}`}!</p>
+    </main>
+  );
+}

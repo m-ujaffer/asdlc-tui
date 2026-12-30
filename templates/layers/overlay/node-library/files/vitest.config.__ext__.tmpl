@@ -1,0 +1,17 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    include: ["tests/**/*.test.<% .V.source_ext %>"],
+    coverage: {
+      include: ["src/**/*.<% .V.source_ext %>"],
+      reporter: ["text"],
+      thresholds: {
+        statements: <% .Spec.Quality.Coverage %>,
+        branches: <% .Spec.Quality.Coverage %>,
+        functions: <% .Spec.Quality.Coverage %>,
+        lines: <% .Spec.Quality.Coverage %>,
+      },
+    },
+  },
+});

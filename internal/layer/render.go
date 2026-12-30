@@ -76,6 +76,12 @@ func Pascal(v string) string {
 	return b.String()
 }
 
+// pathTokens replaces placeholders in template file names.
+func (c *Context) pathTokens(item string) *strings.Replacer {
+	ext, _ := c.V["source_ext"].(string)
+	return strings.NewReplacer("__pkg__", c.Pkg, "__item__", item, "__ext__", ext, "__name__", c.Name)
+}
+
 func newContext(in Input, vars map[string]any) *Context {
 	c := &Context{
 		Spec: in.Spec, Slice: model.NewSlice(in.Spec, in.Binding), Contracts: in.Binding.Contracts(),
@@ -92,7 +98,11 @@ func newContext(in Input, vars map[string]any) *Context {
 var pathParamRe = regexp.MustCompile(`\{([^}]+)\}`)
 
 var funcs = template.FuncMap{
-	"json":     toJSON,
+	"json": toJSON,
+	"jsonIndent": func(n int, v any) (string, error) {
+		data, err := json.MarshalIndent(v, strings.Repeat(" ", n), "  ")
+		return string(data), err
+	},
 	"yaml":     func(v any) string { return strings.TrimRight(string(yamlx.Marshal(v)), "\n") },
 	"indent":   indent,
 	"snake":    func(v string) string { return Snake(strings.ToLower(model.Slug(v))) },
@@ -362,7 +372,7 @@ func renderLayer(l *Layer, base *Context, out map[string]*File) error {
 					return err
 				}
 			}
-			target := strings.NewReplacer("__pkg__", ctx.Pkg, "__item__", it.name).Replace(name)
+			target := ctx.pathTokens(it.name).Replace(name)
 			if err := SafePath(target); err != nil {
 				return err
 			}

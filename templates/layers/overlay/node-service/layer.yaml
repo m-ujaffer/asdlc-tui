@@ -1,0 +1,29 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/node-service
+version: 1.0.0
+title: Node.js service
+description: HTTP service with health routes and a container
+axis: overlay
+maturity: baseline
+when:
+  language: [typescript, javascript]
+  component: [agent-service, mcp-server, orchestrator, api-service]
+vars:
+  container: true
+  node:
+    scripts:
+      build: "<% if eq .Spec.Language `typescript` %>tsc -p tsconfig.build.json<% else %>echo JavaScript needs no build<% end %>"
+      start: "<% if eq .Spec.Language `typescript` %>pnpm run build && node dist/main.js<% else %>node src/main.js<% end %>"
+  commands:
+    build: ["docker build --tag <% .Name %>:dev ."]
+    run: ["pnpm run start"]
+    verify_model: ["asdlc-init audit --only model ."]
+  env:
+    - {name: PORT, value: "<% .V.port %>"}
+    - {name: AGENT_KILL_SWITCH, value: "false", comment: "true reports the service as stopped on /health/agent"}
+  directories:
+    - {path: src/, purpose: The service}
+    - {path: tests/, purpose: "Unit and requirement tests"}
+files:
+  - {path: tsconfig.build.json, if: "<% eq .Spec.Language `typescript` %>"}

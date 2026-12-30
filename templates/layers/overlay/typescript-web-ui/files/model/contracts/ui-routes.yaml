@@ -1,0 +1,4 @@
+# Every page this component offers. Declare a page here before you write it.
+# make verify-model compares this list with the plugins.
+routes:
+  - { path: /, title: Welcome, plugin: example_plugin }

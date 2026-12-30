@@ -1,0 +1,16 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/fastify
+version: 1.0.0
+title: Fastify
+description: fast HTTP APIs and services
+axis: framework
+maturity: baseline
+value: fastify
+recommended: true
+supports:
+  component: [api-service, orchestrator, agent-service]
+  language: [typescript, javascript]
+vars:
+  node:
+    dependencies: {fastify: 5.12.10}

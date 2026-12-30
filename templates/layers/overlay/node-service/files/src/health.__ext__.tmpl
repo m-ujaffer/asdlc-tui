@@ -1,0 +1,10 @@
+<% if eq .Spec.Language "typescript" %>import type { Settings } from "./settings.ts";
+
+<% end %>/** The answer of /health/agent, which the Control Tower reads. */
+export function agentStatus(settings<% if eq .Spec.Language "typescript" %>: Settings<% end %>) {
+  return {
+    component_id: "<% .Name %>",
+    autonomy_level: "<% .Spec.Tower.Autonomy %>",
+    status: settings.killSwitch ? "stopped" : "ok",
+  };
+}

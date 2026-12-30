@@ -1,0 +1,30 @@
+<% if eq .Spec.Framework "react" %>import react from "@vitejs/plugin-react";
+<% else if eq .Spec.Framework "vue" %>import vue from "@vitejs/plugin-vue";
+<% else %>import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { svelteTesting } from "@testing-library/svelte/vite";
+<% end %>import { defineConfig } from "vitest/config";
+
+const server = "http://localhost:<% .V.port %>";
+
+export default defineConfig({
+  plugins: [<% if eq .Spec.Framework "svelte" %>svelte(), svelteTesting()<% else %><% .Spec.Framework %>()<% end %>],
+  // For `pnpm run dev`: `pnpm run start` answers these in a second terminal.
+  server: { proxy: { "/config.json": server, "/health": server, "/otlp": server } },
+  test: {
+    include: ["tests/**/*.test.{ts,js,jsx}"],
+    restoreMocks: true,
+    unstubGlobals: true,
+    coverage: {
+      enabled: true,
+      include: ["src/**/*.{<% .V.source_ext %>,jsx,vue,svelte}", "server/**/*.ts"],
+      exclude: ["src/main.<% .V.source_ext %>*", "server/main.ts"],
+      reporter: ["text"],
+      thresholds: {
+        statements: <% .Spec.Quality.Coverage %>,
+        branches: <% .Spec.Quality.Coverage %>,
+        functions: <% .Spec.Quality.Coverage %>,
+        lines: <% .Spec.Quality.Coverage %>,
+      },
+    },
+  },
+});

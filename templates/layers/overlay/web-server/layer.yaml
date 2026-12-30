@@ -1,0 +1,33 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/web-server
+version: 1.0.0
+title: Web server for static files
+description: Security headers, runtime configuration, health routes and the Control Tower client
+axis: overlay
+order: 290
+maturity: stable
+when:
+  language: [typescript, javascript]
+  component: [web-ui]
+vars:
+  container: true
+  node:
+    scripts:
+      dev: vite
+      build: vite build
+      start: node server/main.ts
+    dev:
+      jsdom: 31.3.0
+      vite: 8.4.6
+  commands:
+    build: [pnpm run build, "docker build --tag <% .Name %>:dev ."]
+    run: [pnpm run build, pnpm run start]
+  env:
+    - {name: PORT, value: "<% .V.port %>"}
+    - {name: DEPLOYMENT_ENVIRONMENT, value: dev}
+    - {name: API_URLS, value: "{}", comment: "Base URL of each API in model/component-slice.yaml, as JSON: {\"payment-scoring\": \"https://fraud.example.com\"}"}
+    - {name: AGENT_KILL_SWITCH, value: "false", comment: "Local kill switch. true replaces every page with a notice"}
+    - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "", comment: "OpenTelemetry collector. Empty sends nothing"}
+  directories:
+    - {path: server/, purpose: "Web server: security headers, runtime configuration, health and the Control Tower client. Node.js runs its TypeScript directly"}

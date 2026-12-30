@@ -1,0 +1,13 @@
+import "reflect-metadata";
+import type { AddressInfo } from "node:net";
+import { NestFactory } from "@nestjs/core";
+import { createModule } from "./app.module.ts";
+import type { Settings } from "./settings.ts";
+
+/** Starts the service and returns the port it uses. */
+export async function startApp(settings: Settings) {
+  const app = await NestFactory.create(createModule(settings), { logger: ["error", "warn"] });
+  await app.listen(settings.port, settings.host);
+  const { port } = app.getHttpServer().address() as AddressInfo;
+  return { port, close: () => app.close() };
+}

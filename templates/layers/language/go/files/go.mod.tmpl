@@ -1,0 +1,10 @@
+module <% .Name %>
+
+go 1.27.0
+<% if .V.go.require %>
+require (
+<%- range .V.go.require %>
+	<% . %>
+<%- end %>
+)
+<% end -%>

@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/echo
+version: 1.0.0
+title: Echo
+description: small HTTP framework with typed handlers
+axis: framework
+maturity: baseline
+value: echo
+supports: {component: [api-service, orchestrator, agent-service], language: [go]}
+vars:
+  go: {require: [github.com/labstack/echo/v5 v5.5.0]}

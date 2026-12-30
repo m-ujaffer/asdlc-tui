@@ -1,0 +1,16 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/node-mcp
+version: 1.0.0
+title: Node.js MCP server
+description: Tools over the Model Context Protocol at /mcp
+axis: overlay
+maturity: baseline
+when:
+  language: [typescript, javascript]
+  framework: [mcp-sdk]
+vars:
+  node:
+    dependencies: {"@modelcontextprotocol/node": 2.1.3, "@modelcontextprotocol/server": 2.6.0, express: 5.3.0, zod: 4.6.7}
+    dev: {"@types/express": 5.0.6}
+  tower_tools: [echo]

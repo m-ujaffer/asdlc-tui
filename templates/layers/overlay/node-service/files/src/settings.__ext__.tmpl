@@ -1,0 +1,22 @@
+// Settings. Only this module reads the environment.
+<% if eq .Spec.Language "typescript" %>
+export interface Settings {
+  readonly host: string;
+  readonly port: number;
+  readonly killSwitch: boolean;
+}
+
+type Environment = Readonly<Record<string, string | undefined>>;
+<% end %>
+/** Reads the settings. A wrong value stops the start. */
+export function loadSettings(env<% if eq .Spec.Language "typescript" %>: Environment): Settings<% else %>)<% end %> {
+  const port = Number(env.PORT || "<% .V.port %>");
+  if (!Number.isInteger(port) || port < 0 || port > 65_535) {
+    throw new Error("PORT is not a port number");
+  }
+  return {
+    host: env.HOST || "127.0.0.1",
+    port,
+    killSwitch: env.AGENT_KILL_SWITCH === "true",
+  };
+}

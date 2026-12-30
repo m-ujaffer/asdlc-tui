@@ -1,0 +1,18 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/svelte
+version: 1.0.0
+title: Svelte
+description: components with Svelte and Vite
+axis: framework
+maturity: baseline
+value: svelte
+supports:
+  component: [web-ui]
+  language: [typescript, javascript]
+vars:
+  node:
+    dependencies: {svelte: 5.64.0}
+    dev: {"@sveltejs/vite-plugin-svelte": 7.4.0, "@testing-library/svelte": 5.4.2}
+files:
+  - {path: src/shims.d.ts, if: "<% eq .Spec.Language `typescript` %>"}

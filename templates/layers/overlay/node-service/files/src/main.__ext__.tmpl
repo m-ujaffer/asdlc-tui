@@ -1,0 +1,10 @@
+import { startApp } from "./app.<% .V.source_ext %>";
+import { loadSettings } from "./settings.<% .V.source_ext %>";
+
+const settings = loadSettings(process.env);
+const app = await startApp(settings);
+console.info(`<% .Name %> listens on port ${app.port}`);
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => void app.close());
+}

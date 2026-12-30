@@ -1,0 +1,18 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/vue
+version: 1.0.0
+title: Vue
+description: components with Vue and Vite
+axis: framework
+maturity: baseline
+value: vue
+supports:
+  component: [web-ui]
+  language: [typescript, javascript]
+vars:
+  node:
+    dependencies: {vue: 3.5.48}
+    dev: {"@vitejs/plugin-vue": 6.1.2, "@testing-library/vue": 8.1.0}
+files:
+  - {path: src/shims.d.ts, if: "<% eq .Spec.Language `typescript` %>"}

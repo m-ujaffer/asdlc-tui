@@ -1,0 +1,11 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/net-http
+version: 1.0.0
+title: Standard library
+description: net/http without a framework
+axis: framework
+maturity: baseline
+value: net-http
+recommended: true
+supports: {component: [api-service, orchestrator, agent-service], language: [go]}

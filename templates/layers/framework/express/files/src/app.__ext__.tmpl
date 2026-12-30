@@ -1,0 +1,24 @@
+import { once } from "node:events";
+<% if eq .Spec.Language "typescript" %>import type { AddressInfo } from "node:net";
+<% end %>import express from "express";
+import { agentStatus } from "./health.<% .V.source_ext %>";
+<% if eq .Spec.Language "typescript" %>import type { Settings } from "./settings.ts";
+<% end %>
+/** Starts the service and returns the port it uses. */
+export async function startApp(settings<% if eq .Spec.Language "typescript" %>: Settings<% end %>) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(express.json({ limit: "1mb" }));
+  app.get(["/health/live", "/health/ready"], (_request, response) => {
+    response.json({ status: "ok" });
+  });
+  app.get("/health/agent", (_request, response) => {
+    response.json(agentStatus(settings));
+  });
+  const server = app.listen(settings.port, settings.host);
+  await once(server, "listening");
+  return {
+    port: <% if eq .Spec.Language "typescript" %>(server.address() as AddressInfo).port<% else %>server.address().port<% end %>,
+    close: () => server.close(),
+  };
+}

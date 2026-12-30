@@ -1,0 +1,11 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/nestjs
+version: 1.0.0
+title: NestJS compiler options
+description: Decorators for TypeScript
+axis: overlay
+maturity: baseline
+when: {framework: [nestjs]}
+files:
+  - {path: tsconfig.json, strategy: merge}

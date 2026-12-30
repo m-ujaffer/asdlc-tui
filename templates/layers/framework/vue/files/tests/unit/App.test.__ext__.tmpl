@@ -1,0 +1,10 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from "@testing-library/vue";
+import { expect, test } from "vitest";
+import App from "../../src/App.vue";
+
+test("the page greets by name and shows markup as text", async () => {
+  render(App);
+  await fireEvent.update(screen.getByLabelText("Your name"), "<b>Sam</b>");
+  expect(screen.getByRole("status").textContent).toBe("Hello, <b>Sam</b>!");
+});

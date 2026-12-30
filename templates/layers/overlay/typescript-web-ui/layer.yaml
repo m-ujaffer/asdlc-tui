@@ -1,0 +1,37 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/typescript-web-ui
+version: 1.0.0
+title: React plugin kernel
+description: Application shell, typed plugin SDK and example plugin
+axis: overlay
+maturity: stable
+when:
+  language: [typescript]
+  component: [web-ui]
+  framework: [react]
+vars:
+  plugin_host: true
+  example_plugin: example_plugin
+  plugin_config_ext: json
+  source_root: src/plugins
+  node:
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1
+    dev:
+      "@testing-library/jest-dom": 8.0.0
+      "@testing-library/react": 16.3.3
+      "@testing-library/dom": 10.4.1
+      "@types/react": 19.3.4
+      "@types/react-dom": 19.3.0
+      "@vitejs/plugin-react": 6.4.0
+  commands:
+    verify_model: [pnpm exec vitest run tests/contract --coverage.enabled=false]
+  tower_tools: []
+  directories:
+    - {path: src/core/, purpose: "Protected kernel: shell, routing, plugin registry, API client and telemetry"}
+    - {path: src/sdk/, purpose: Plugin contracts}
+    - {path: src/plugins/, purpose: "Pages and features, one directory per plugin"}
+    - {path: config/plugins.json, purpose: Which plugins run and which APIs they may call}
+    - {path: tests/, purpose: "Unit, contract and requirement tests"}

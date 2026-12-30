@@ -1,0 +1,16 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/express
+version: 1.0.0
+title: Express
+description: widely known HTTP framework
+axis: framework
+maturity: baseline
+value: express
+supports:
+  component: [api-service, orchestrator, agent-service]
+  language: [typescript, javascript]
+vars:
+  node:
+    dependencies: {express: 5.3.0}
+    dev: {"@types/express": 5.0.6}

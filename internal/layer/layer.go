@@ -156,7 +156,17 @@ func (l *Layer) matches(selection map[string]string) bool {
 	if l.Value != "" && selection[l.Axis] != l.Value {
 		return false
 	}
+	if l.Axis == axisOverlay && l.excluded(selection) {
+		return false
+	}
 	return l.When.matches(selection)
+}
+
+// excluded reports whether an excludes entry matches. For an overlay it means
+// that the layer does not apply. For a choice it means that the choice is not
+// available.
+func (l *Layer) excluded(selection map[string]string) bool {
+	return slices.ContainsFunc(l.Excludes, func(c Condition) bool { return c.matches(selection) })
 }
 
 // LoadFS reads every layer below a file system.
@@ -278,10 +288,8 @@ func (c *Catalog) Supports(selection map[string]string) error {
 					l.Axis, l.Value, axis, selection[axis], strings.Join(allowed, ", "))
 			}
 		}
-		for _, c := range l.Excludes {
-			if c.matches(selection) {
-				return fmt.Errorf("%s %s is not available for this component and language", l.Axis, l.Value)
-			}
+		if l.excluded(selection) {
+			return fmt.Errorf("%s %s is not available for this component and language", l.Axis, l.Value)
 		}
 	}
 	return nil
@@ -317,7 +325,7 @@ func (c *Catalog) compatible(selection map[string]string) bool {
 				return false
 			}
 		}
-		if slices.ContainsFunc(l.Excludes, func(x Condition) bool { return x.matches(selection) }) {
+		if l.excluded(selection) {
 			return false
 		}
 	}

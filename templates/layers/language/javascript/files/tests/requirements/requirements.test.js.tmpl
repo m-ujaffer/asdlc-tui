@@ -1,0 +1,14 @@
+import { <% if .Traces %>expect, <% end %>test } from "vitest";
+
+// One test per requirement in model/component-slice.yaml. A planned
+// requirement is an expected failure. When you implement it, write the real
+// test, change test.fails to test, and set the status to verified in
+// model/traceability.yaml. A planned test that starts to pass fails the build.
+<%- range .Traces %>
+
+test.fails("<% replace (printf "tests/requirements/requirements.test%s::" $.V.node.ext) "" .TestCaseID %>", () => {
+  expect.unreachable("<% .RequirementID %> is planned");
+});
+<%- else %>
+test.todo("add a requirement to model/component-slice.yaml");
+<%- end %>

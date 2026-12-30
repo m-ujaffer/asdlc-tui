@@ -1,0 +1,25 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/node-library
+version: 1.0.0
+title: Node.js library
+description: Package with a unit test
+axis: overlay
+maturity: baseline
+when:
+  language: [typescript, javascript]
+  component: [shared-lib]
+vars:
+  node:
+    scripts:
+      build: "<% if eq .Spec.Language `typescript` %>tsc -p tsconfig.build.json<% else %>echo JavaScript needs no build<% end %>"
+  commands:
+    build: [pnpm run build, pnpm pack --pack-destination dist]
+    run: ["@echo A library has nothing to run"]
+    verify_model: ["asdlc-init audit --only model ."]
+  directories:
+    - {path: src/, purpose: The package}
+    - {path: tests/, purpose: "Unit and requirement tests"}
+files:
+  - {path: tsconfig.build.json, if: "<% eq .Spec.Language `typescript` %>"}
+  - {path: package.json, strategy: merge}
