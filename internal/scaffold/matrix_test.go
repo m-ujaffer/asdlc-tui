@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,6 +51,28 @@ func TestEveryCombination(t *testing.T) {
 	}
 	if stacks < 60 {
 		t.Errorf("only %d stacks were found", stacks)
+	}
+}
+
+func TestCompleteStacks(t *testing.T) {
+	c := testkit.Engine(t).Host.Catalog
+	var got []string
+	for _, component := range c.Values(spec.AxisComponent) {
+		for _, language := range c.Compatible(spec.AxisLanguage, map[string]string{spec.AxisComponent: component}) {
+			for _, f := range c.Compatible(spec.AxisFramework, map[string]string{spec.AxisComponent: component, spec.AxisLanguage: language.Value}) {
+				if c.Maturity(component, language.Value, f.Value) == layer.Stable {
+					got = append(got, component+" "+language.Value+" "+f.Value)
+				}
+			}
+		}
+	}
+	slices.Sort(got)
+	want := []string{
+		"agent-service python langgraph", "api-service python fastapi", "mcp-server python mcp-sdk",
+		"orchestrator python fastapi", "orchestrator python langgraph", "web-ui typescript react",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %v\nwant %v", got, want)
 	}
 }
 

@@ -4,15 +4,17 @@
 
 | Step | Screen | Fields | Skipped or changed when |
 |---|---|---|---|
-| 0 | System model | Model path or URI, then component | Filled in by `--from-model` and `--component`. An empty path skips the model |
-| 1 | Identity | Name, description, domain, squad, architect, project key, license, code owners | Model-supplied fields show a `[Model-Locked]` badge and cannot take focus |
-| 2 | Component | Component type | Locked when the model sets it |
-| 3 | Language | Language and toolchain | Only languages that support the chosen type |
-| 4 | Runtime | Target runtime | |
-| 5 | Quality | Tier, coverage, observability, CI provider | |
-| 6 | Control Tower | Mode, URL, environment, policy profile, autonomy | URL is required only for `connected` |
-| 7 | Preview | Scrollable file tree and file contents. Nothing is written | `enter` writes, `esc` goes back |
-| 8 | Result | What was written, warnings and next commands | |
+| 1 | System model | Model path or URL, then component | Filled in by `--from-model` and `--component`. An empty path skips the model |
+| 2 | Identity | Name, description, domain, squad, project key, architect, code owners, license | Fields from the model show a `[Model-Locked]` badge and cannot be edited |
+| 3 | Component type | What to build | Locked when the model sets it |
+| 4 | Language | Language and toolchain. `[starter]` marks the ones without a complete application | Only languages that support the type |
+| 5 | Framework | Framework for that language and type, recommended one first | Skipped when there is only one |
+| 6 | Runtime | Kubernetes, managed cloud, hybrid or air-gapped | |
+| 7 | Quality | Tier, coverage, CI provider, OpenTelemetry | `enterprise-prod` needs at least 80 percent |
+| 8 | Control Tower | Mode, URL, accountable owner, environment, governance tier, policy profile, autonomy | URL and owner only for `connected` |
+| 9 | Output | Directory, Git, registration | Registration only for `connected`. It shows whether the tower answers |
+| 10 | Preview | File tree and file contents. Nothing is written yet | `enter` writes, `esc` goes back |
+| 11 | Result | What was written, warnings and next commands | |
 
 ## Keys
 
@@ -25,6 +27,6 @@
 | `↑` `↓` `pgup` `pgdn` | Move in lists and in the preview |
 | `space` | In the preview, open or close the selected file |
 
-Validation runs as each field is left, and uses the same rules as `--config`. Going back keeps every answer. Changing the component type clears a language that does not support it.
+Validation runs as each field is left, and uses the same rules as `--config`. Going back keeps every answer. A choice that no longer fits, such as a framework after a change of language, goes back to the recommended one.
 
 The sidebar with step names hides below 90 columns. Color follows the terminal, and `NO_COLOR` is respected. No state is shown by color alone.

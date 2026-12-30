@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Seven component types, five languages, four runtimes, two tiers, three CI providers and three tower modes give up to 2,520 combinations.
+Seven component types, eight languages and twenty frameworks give 69 stacks that fit together. With four runtimes, two tiers, three CI providers and three tower modes that is 4,968 combinations.
 
 ## Decision
 

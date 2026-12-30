@@ -171,15 +171,16 @@ func (w *Wizard) groups(s step) []*huh.Group {
 	case stepLanguage:
 		opts := w.backend.Catalog().Compatible(spec.AxisLanguage, map[string]string{spec.AxisComponent: a.spec.Component})
 		for i := range opts {
-			if w.backend.Catalog().Maturity(a.spec.Component, opts[i].Value) == layer.Baseline {
-				opts[i].Description += " [starter]"
-			}
+			w.markStarter(&opts[i], opts[i].Value, w.backend.Catalog().DefaultFramework(a.spec.Component, opts[i].Value))
 		}
 		return one(choose("Language and toolchain", "[starter] gives governance, tooling and a minimal app. The others give a complete app.", &a.spec.Language, options(opts)))
 	case stepFramework:
 		opts := w.frameworks()
 		if a.spec.Framework == "" {
 			a.spec.Framework = w.backend.Catalog().DefaultFramework(a.spec.Component, a.spec.Language)
+		}
+		for i := range opts {
+			w.markStarter(&opts[i], a.spec.Language, opts[i].Value)
 		}
 		return one(choose("Framework", "", &a.spec.Framework, options(opts)))
 	case stepRuntime:
@@ -234,6 +235,13 @@ func (w *Wizard) groups(s step) []*huh.Group {
 				Description(w.towerStatus()).Affirmative("Yes").Negative("Later").Value(&a.register))
 		}
 		return one(fields...)
+	}
+}
+
+// markStarter labels a choice that does not give a complete application.
+func (w *Wizard) markStarter(o *layer.Option, language, framework string) {
+	if w.backend.Catalog().Maturity(w.a.spec.Component, language, framework) == layer.Baseline {
+		o.Description += " [starter]"
 	}
 }
 

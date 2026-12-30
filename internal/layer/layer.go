@@ -343,15 +343,16 @@ func (c *Catalog) DefaultFramework(component, language string) string {
 	return NoFramework
 }
 
-// Maturity says whether a component and language pair has a finished skeleton.
-func (c *Catalog) Maturity(component, language string) string {
-	for _, l := range c.All() {
-		if l.Axis == axisOverlay && l.Maturity == Stable &&
-			slices.Contains(l.When[spec.AxisComponent], component) && slices.Contains(l.When[spec.AxisLanguage], language) {
-			return Stable
+// Maturity says whether a stack is a complete application. It is stable when
+// its framework layer and every overlay that applies are stable.
+func (c *Catalog) Maturity(component, language, framework string) string {
+	selection := map[string]string{spec.AxisComponent: component, spec.AxisLanguage: language, spec.AxisFramework: framework}
+	for _, l := range c.Resolve(selection) {
+		if (l.Axis == spec.AxisFramework || l.Axis == axisOverlay) && l.Maturity != Stable {
+			return Baseline
 		}
 	}
-	return Baseline
+	return Stable
 }
 
 // Resolve returns the layers for a selection, in merge order.

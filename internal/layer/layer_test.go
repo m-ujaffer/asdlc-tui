@@ -132,8 +132,16 @@ func TestCatalog(t *testing.T) {
 	if got := excludeOnly(t).DefaultFramework("lib", "python"); got != NoFramework {
 		t.Errorf("got %s", got)
 	}
-	if c.Maturity("api", "python") != Stable || c.Maturity("api", "go") != Baseline {
-		t.Error("unexpected maturity")
+	if got := c.Maturity("api", "python", "fast"); got != Baseline {
+		t.Errorf("a baseline framework gave %s", got)
+	}
+	for _, l := range c.All() {
+		if l.ID == "framework/fast" {
+			l.Maturity = Stable
+		}
+	}
+	if got := c.Maturity("api", "python", "fast"); got != Stable {
+		t.Errorf("stable layers gave %s", got)
 	}
 	ids := func(s map[string]string) string {
 		var out []string

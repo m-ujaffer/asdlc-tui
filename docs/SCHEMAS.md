@@ -11,13 +11,15 @@ repo:
   name: fraud-agent              # lowercase letters, digits and hyphens
   description: Scores card transactions for fraud
   domain: payments
-  owner_squad: risk-ai
+  owner_squad: risk-ai           # the team key in the Control Tower
+  owner_email: lead@example.com  # accountable owner, required for connected
   architect: "@acme/solution-architects"
   project_key: RISK              # Jira or Plane
   license: internal-proprietary  # or apache-2.0, mit
   code_owners: ["@acme/risk-ai"]
 component: agent-service
 language: python
+framework: langgraph             # empty picks the recommended one
 runtime: containerized-k8s
 quality:
   tier: enterprise-prod          # or poc
@@ -27,7 +29,8 @@ quality:
 tower:
   mode: gitops-only              # or connected, standalone
   url: ""                        # required for connected
-  environment: dev
+  environment: dev               # or staging, prod
+  risk_tier: medium              # or low, high
   policy_profile: standard
   autonomy: supervised           # or bounded-autonomous, read-only
 ```
@@ -124,19 +127,45 @@ managed_files: [{path: .claude/settings.json, sha256: "..."}]
 spec: {...}                      # the full scaffold spec, used by sync
 ```
 
-`policy.checksum` is a digest over all managed files. It is what the runtime reports in `/health/agent`, and what `register` sends.
+`policy.checksum` is a digest over all managed files. `audit` checks it, and `audit --report-to-tower` sends it.
 
 ## `control-tower.yaml`
 
 ```yaml
-api_version: asdlc.dev/v1
-kind: FleetCatalogEntry
-metadata: {component_id: fraud-agent, name: fraud-agent, description: ..., domain: payments, owner_squad: risk-ai, architect: ..., project_key: RISK}
-runtime: {component: agent-service, language: python, runtime: containerized-k8s, environment: dev}
-governance: {mode: gitops-only, policy_profile: standard, policy_version: 1.0.0, autonomy_level: supervised, tier: enterprise-prod}
-limits: {tokens_per_run: 50000, tokens_per_day: 2000000, cost_usd_per_day: 25}
-endpoints: {url: "", health: /health/agent}
-registered_agents: [...]
+# Fleet catalog entry, in the Agent Control Tower's own manifest format.
+# `asdlc-init register` sends this file. It holds no secrets.
+apiVersion: controltower/v1
+kind: Agent
+metadata:
+  key: fraud-agent
+  name: fraud-agent
+  description: "Scores card payments and explains why a payment was held."
+spec:
+  owner: payments@example.com
+  team: payments
+  environment: dev
+  riskTier: high
+  authorityLevel: read_write
+  schedule: { kind: on_demand }
+  links:
+    service_name: fraud-agent
+    gateway_key_alias: fraud-agent
+  tools:
+    - { name: echo, kind: function }
+  # The tower ignores this section. asdlc-init and the runtime read it.
+  asdlc:
+    component: agent-service
+    domain: risk
+    architect: "@acme-architect"
+    project_key: RISK
+    mode: gitops-only
+    policy_profile: regulated
+    autonomy_level: supervised
+    health: /health/agent
+    limits:
+      tokens_per_run: 50000
+      tokens_per_day: 2000000
+      cost_usd_per_day: 25
 ```
 
 It holds no secrets. The token is read from `CONTROL_TOWER_TOKEN`.
@@ -150,17 +179,25 @@ id: language/rust
 version: 1.0.0
 title: Rust
 description: cargo, clippy, rustfmt
-axis: language          # base, language, component, overlay, runtime, tier, ci, tower, model
+axis: language          # base, language, component, framework, overlay, runtime, tier, ci, tower, model
 value: rust
 maturity: stable        # or baseline
+recommended: false      # true lists the choice first
+order: 0                # replaces the default order of the axis
 supports: {component: [api-service, shared-lib]}   # combinations offered in the wizard
 when: {}                # overlay condition: every listed axis must match
+excludes: []            # conditions. An overlay does not apply, and a choice is not offered
 managed: ["rustfmt.toml"]
 vars:
   commands: {lint: cargo clippy -- -D warnings, test: cargo test}
 files:
-  - {path: .gitignore, strategy: append}
+  - {path: .gitignore, strategy: append}                       # merge, append or replace
+  - {path: scripts/run.sh, mode: "0755"}
+  - {path: infra/otel.yaml, if: "<% .Spec.Quality.Observability %>"}
+  - {path: "src/plugins/__item__.py", for_each: http_interfaces} # or contracts
 ```
+
+File names may contain `__pkg__` (name in snake_case), `__name__`, `__item__` (inside `for_each`) and `__ext__` (the var `source_ext`).
 
 ## `plugin-manifest.yaml`
 
