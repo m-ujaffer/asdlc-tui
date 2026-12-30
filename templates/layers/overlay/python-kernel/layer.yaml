@@ -1,0 +1,50 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/python-kernel
+version: 1.0.0
+title: Python plugin kernel
+description: Protected kernel, typed plugin SDK, example plugin and Control Tower client
+axis: overlay
+maturity: stable
+when:
+  language: [python]
+  framework: [fastapi, langgraph, mcp-sdk]
+vars:
+  plugin_host: true
+  example_plugin: example_plugin
+  container: true
+  source_root: src/plugins
+  python:
+    dependencies:
+      - fastapi==0.170.8
+      - httpx==0.29.0
+      - opentelemetry-exporter-otlp-proto-http==1.46.2
+      - opentelemetry-sdk==1.46.2
+      - pydantic==2.14.4
+      - pyyaml==6.0.5
+      - uvicorn==0.58.0
+    dev: [pytest-asyncio==1.5.0]
+    packages: [control_tower, core, main, plugins, sdk]
+  commands:
+    build: ["docker build --tag <% .Name %>:dev ."]
+    run: [uv run python -m main]
+    verify_model: [uv run python -m tools.verify_model]
+  tower_tools: [echo]
+  env:
+    - {name: PORT, value: "<% .V.port %>"}
+    - {name: DEPLOYMENT_ENVIRONMENT, value: dev}
+    - {name: AGENT_KILL_SWITCH, value: "false", comment: "Local kill switch. true refuses all work"}
+    - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "", comment: "OpenTelemetry collector. Empty sends nothing"}
+  directories:
+    - {path: src/core/, purpose: "Protected kernel: settings, plugin loading, HTTP app, telemetry and health"}
+    - {path: src/sdk/, purpose: Plugin contracts}
+    - {path: src/plugins/, purpose: "Capabilities, one directory per plugin"}
+    - {path: src/control_tower/, purpose: "Control Tower client: kill switch, budgets, policy decisions and heartbeat"}
+    - {path: config/plugins.yaml, purpose: Which plugins run and what they may do}
+    - {path: tests/, purpose: "Unit, contract and requirement tests"}
+    - {path: tools/, purpose: Repository checks}
+files:
+  - {path: "src/plugins/__item__/**", for_each: http_interfaces}
+  - {path: "tests/contract/test___item___api.py", for_each: http_interfaces}
+  - {path: src/core/mcp.py, if: "<% eq .Spec.Framework `mcp-sdk` %>"}
+  - {path: tests/unit/core/test_mcp.py, if: "<% eq .Spec.Framework `mcp-sdk` %>"}

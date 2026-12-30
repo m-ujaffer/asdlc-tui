@@ -1,0 +1,43 @@
+# Routes that the platform gives every service. The kernel implements them.
+openapi: 3.1.0
+info: { title: platform, version: 1.0.0 }
+paths:
+  /health/live:
+    get:
+      operationId: healthLive
+      responses: { "200": { description: The process runs } }
+  /health/ready:
+    get:
+      operationId: healthReady
+      responses:
+        "200": { description: Ready for traffic }
+        "503": { description: Still starting, or stopping }
+  /health/agent:
+    get:
+      operationId: healthAgent
+      responses: { "200": { description: "Status, autonomy level, kill switch and budget" } }
+<%- if eq .Spec.Framework "langgraph" %>
+  /v1/runs:
+    post:
+      operationId: createRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [input]
+              properties:
+                input: { type: string, minLength: 1, maxLength: 20000 }
+                approved_tools:
+                  type: array
+                  description: High-impact tools that a person approved for this run
+                  items: { type: string }
+      responses:
+        "200": { description: "The answer, the tools used and the token count" }
+        "403": { description: An autonomy rule or a policy refuses the run }
+        "429": { description: A budget is used up }
+        "502": { description: The model did not answer }
+        "503": { description: The agent is stopped }
+<%- end %>

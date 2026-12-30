@@ -1,0 +1,17 @@
+"""Interface <% .Item.ID %> answers on every declared operation."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+<%- range .Item.Operations %>
+        ("<% .Method %>", "<% .Path %>"),
+<%- end %>
+    ],
+)
+def test_declared_operations_are_served(client: TestClient, method: str, path: str) -> None:
+    # Replace this with real cases when you implement an operation.
+    assert client.request(method, path.replace("{", "").replace("}", "")).status_code == 501

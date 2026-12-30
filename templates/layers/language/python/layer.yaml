@@ -1,0 +1,59 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: language/python
+version: 1.0.0
+title: Python
+description: Python 3.13 with uv, Ruff, mypy and pytest
+axis: language
+value: python
+maturity: stable
+supports:
+  component: [agent-service, mcp-server, orchestrator, api-service, shared-lib]
+managed: [.python-version]
+vars:
+  python:
+    dependencies: []
+    dev:
+      - bandit==1.9.4
+      - mypy==2.5.0
+      - pip-audit==2.10.1
+      - pytest==9.2.0
+      - pytest-cov==7.1.0
+      - pyyaml==6.0.5
+      - ruff==0.17.8
+      - types-pyyaml
+    packages: []
+    module: main
+  dependabot: uv
+  requirement_test_id: tests/requirements/test_requirements.py::test_{id}
+  commands:
+    setup: ["@if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi"]
+    format: [uv run ruff format ., uv run ruff check --fix-only .]
+    format_check: [uv run ruff format --check .]
+    lint: [uv run ruff check .]
+    typecheck: [uv run mypy]
+    test: [uv run pytest]
+    security: ["uv run bandit --quiet --recursive src --severity-level medium"]
+    audit_deps: ["@uv export --quiet --no-emit-project --format requirements-txt --output-file .audit.txt", "uv run pip-audit --requirement .audit.txt --require-hashes --disable-pip"]
+  check_files: uv run python tools/check_files.py
+  format_file:
+    .py: [uv, run, ruff, format, "{file}"]
+  allowed_commands: ["uv run pytest *", "uv run ruff *", "uv run mypy *", "uv sync --locked"]
+  tools: ["[`uv`](https://docs.astral.sh/uv/), which also installs Python 3.13"]
+  gitignore: [.venv/, .audit.txt, .coverage, .mypy_cache/, .pytest_cache/, .ruff_cache/, dist/]
+  editorconfig: [{files: "*.py", style: space, size: 4}]
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/python:3.13
+  install_tools:
+    - |-
+      # uv manages Python and the dependencies.
+      command -v uv >/dev/null 2>&1 || python3 -m pip install --user --break-system-packages uv==0.11.32
+  ci:
+    github_setup: |-
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+    image: ghcr.io/astral-sh/uv:python3.13-trixie
+files:
+  - {path: Dockerfile, if: "<% .V.container %>"}
+  - {path: .dockerignore, if: "<% .V.container %>"}

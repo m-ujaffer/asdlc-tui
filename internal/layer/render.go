@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -88,6 +89,8 @@ func newContext(in Input, vars map[string]any) *Context {
 	return c
 }
 
+var pathParamRe = regexp.MustCompile(`\{([^}]+)\}`)
+
 var funcs = template.FuncMap{
 	"json":     toJSON,
 	"yaml":     func(v any) string { return strings.TrimRight(string(yamlx.Marshal(v)), "\n") },
@@ -98,7 +101,14 @@ var funcs = template.FuncMap{
 	"join":     join,
 	"has":      func(list []any, v string) bool { return slices.Contains(list, any(v)) },
 	"contains": strings.Contains,
-	"replace":  func(old, new, v string) string { return strings.ReplaceAll(v, old, new) },
+	"pathParams": func(p string) []string {
+		var out []string
+		for _, m := range pathParamRe.FindAllStringSubmatch(p, -1) {
+			out = append(out, m[1])
+		}
+		return out
+	},
+	"replace": func(old, new, v string) string { return strings.ReplaceAll(v, old, new) },
 }
 
 func toJSON(v any) (string, error) {
@@ -272,9 +282,10 @@ func Render(layers []*Layer, in Input) ([]File, error) {
 func traces(ctx *Context) ([]model.Link, error) {
 	var out []model.Link
 	pattern, _ := ctx.V["requirement_test_id"].(string)
+	source, _ := ctx.V["source_root"].(string)
 	for _, r := range ctx.Slice.Requirements {
 		out = append(out, model.Link{
-			RequirementID: r.ID, ModelElementID: ctx.Slice.Component.ID, SourcePath: "src/plugins",
+			RequirementID: r.ID, ModelElementID: ctx.Slice.Component.ID, SourcePath: source,
 			TestCaseID: strings.ReplaceAll(pattern, "{id}", Snake(model.Slug(r.ID))), Status: model.StatusPlanned,
 		})
 	}

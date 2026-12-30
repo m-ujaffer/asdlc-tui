@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/langgraph
+version: 1.0.0
+title: LangGraph with FastAPI
+description: agent loop as a graph, served over HTTP
+axis: framework
+value: langgraph
+maturity: stable
+recommended: true
+supports:
+  language: [python]
+  component: [agent-service, orchestrator]

@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+ARG REGISTRY=
+FROM ${REGISTRY}astral/uv:0.11.32 AS uv
+
+FROM ${REGISTRY}python:3.13-slim-trixie AS build
+COPY --from=uv /uv /usr/local/bin/uv
+# The same Python minor version and C library as the runtime image.
+ENV UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project
+COPY . .
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
+
+FROM ${REGISTRY}gcr.io/distroless/python3-debian13:nonroot
+WORKDIR /app
+COPY --from=build /app/.venv/lib/python3.13/site-packages /app/packages
+<%- if .V.plugin_host %>
+COPY config ./config
+COPY control-tower.yaml ./
+<%- end %>
+ENV PYTHONPATH=/app/packages PYTHONUNBUFFERED=1 HOST=0.0.0.0 PORT=<% .V.port %>
+USER 65532:65532
+EXPOSE <% .V.port %>
+ENTRYPOINT ["python3", "-m", "<% .V.python.module %>"]

@@ -1,0 +1,38 @@
+"""Entry point: `python -m main`."""
+
+import logging
+
+import uvicorn
+from fastapi import FastAPI
+
+<% if eq .Spec.Framework "langgraph" -%>
+from agent import create_agent
+<% end -%>
+from core.app import Kernel, create_app, create_kernel
+<% if eq .Spec.Framework "mcp-sdk" -%>
+from core.mcp import create_mcp
+<% end -%>
+from core.settings import Settings, load
+
+
+def build(settings: Settings, kernel: Kernel | None = None) -> FastAPI:
+    """The whole application. Tests pass a kernel with fakes."""
+    kernel = kernel or create_kernel(settings)
+<%- if eq .Spec.Framework "langgraph" %>
+    agent = create_agent(kernel)
+    return create_app(kernel, agent.router(), lifespan=agent.lifespan)
+<%- else if eq .Spec.Framework "mcp-sdk" %>
+    mcp = create_mcp(kernel)
+    app = create_app(kernel, lifespan=mcp.lifespan)
+    app.mount("/", mcp.app)
+    return app
+<%- else %>
+    return create_app(kernel)
+<%- end %>
+
+
+def main() -> None:
+    """Serve until a signal arrives."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    settings = load()
+    uvicorn.run(build(settings), host=settings.host, port=settings.port, access_log=False)

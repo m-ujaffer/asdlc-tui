@@ -1,0 +1,59 @@
+[project]
+name = "<% .Name %>"
+version = "0.1.0"
+description = <% json .Spec.Repo.Description %>
+requires-python = ">=3.13"
+dependencies = [
+<%- range .V.python.dependencies %>
+  "<% . %>",
+<%- end %>
+]
+
+[dependency-groups]
+dev = [
+<%- range .V.python.dev %>
+  "<% . %>",
+<%- end %>
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = [<% range $i, $p := .V.python.packages %><% if $i %>, <% end %>"<% $p %>"<% end %>]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+# asdlc-init owns the agent hooks
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "PT"]
+
+[tool.ruff.lint.isort]
+known-first-party = [<% range $i, $p := .V.python.packages %><% if $i %>, <% end %>"<% $p %>"<% end %>]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "tools"]
+mypy_path = "src"
+explicit_package_bases = true
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = ["--strict-markers", "--strict-config", "--cov=src", "--cov-branch", "--cov-report=term-missing:skip-covered", "--cov-fail-under=<% .Spec.Quality.Coverage %>"]
+xfail_strict = true
+<%- if has .V.python.dev "pytest-asyncio==1.5.0" %>
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+<%- end %>
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:", "\\.\\.\\.$"]

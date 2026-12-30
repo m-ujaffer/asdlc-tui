@@ -1,0 +1,9 @@
+# Which plugins run, and what each one may do. A plugin that asks for a scope
+# that is not listed here stops the start.
+plugins:
+  - module: plugins.example_plugin
+    scopes: ["text:read"]
+    config: { prefix: "" }
+<%- range .HTTP %>
+  - module: plugins.<% .Module %>
+<%- end %>

@@ -1,0 +1,57 @@
+# A canonical system model. docs/MODELS.md describes the format.
+api_version: asdlc.dev/v1
+kind: SystemModel
+id: payments-platform
+version: 2.3.0
+requirements:
+  - { id: SR-101, text: The system scores every card payment within 300 ms at the 95th percentile. }
+  - { id: SR-102, text: An analyst can see why a payment was held. }
+  - { id: SR-103, text: No card number appears in logs or telemetry. }
+  - { id: SR-201, text: An analyst can release or reject a held payment. }
+components:
+  - id: FraudAgent
+    name: fraud-agent
+    description: Scores card payments and explains why a payment was held.
+    type: agent-service
+    bounded_context: risk
+    owner_squad: payments
+    architect: "@acme-architect"
+    requirements: [SR-101, SR-102, SR-103]
+    depends_on: [LedgerService]
+    nfrs:
+      - { id: NFR-1, category: latency, target: p95 below 300 ms for a score }
+      - { id: NFR-2, category: availability, target: 99.9 percent per month }
+    state_transitions:
+      - { from: received, to: scored, trigger: score }
+      - { from: scored, to: held, trigger: risk above threshold }
+      - { from: held, to: released, trigger: analyst decision }
+    exposes:
+      - id: IF-Scoring
+        name: payment-scoring
+        protocol: openapi
+        version: 1.0.0
+        operations:
+          - { id: scorePayment, method: POST, path: /v1/payments/score }
+          - { id: explainScore, method: GET, path: "/v1/payments/{paymentId}/explanation" }
+    consumes:
+      - { id: IF-Ledger, name: ledger-events, protocol: asyncapi, version: 1.2.0, provider: LedgerService }
+  - id: AnalystConsole
+    name: analyst-console
+    description: Lets analysts review held payments.
+    type: web-ui
+    bounded_context: risk
+    owner_squad: payments
+    architect: "@acme-architect"
+    requirements: [SR-102, SR-201]
+    depends_on: [FraudAgent]
+    nfrs:
+      - { id: NFR-10, category: accessibility, target: WCAG 2.2 level AA }
+    consumes:
+      - { id: IF-Scoring, name: payment-scoring, protocol: openapi, version: 1.0.0, provider: FraudAgent }
+  - id: LedgerService
+    name: ledger-service
+    description: Publishes payment events.
+    type: api-service
+    bounded_context: ledger
+    exposes:
+      - { id: IF-Ledger, name: ledger-events, protocol: asyncapi, version: 1.2.0 }

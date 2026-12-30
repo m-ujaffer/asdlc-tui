@@ -1,0 +1,11 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/none
+version: 1.0.0
+title: No framework
+description: plain library or module
+axis: framework
+value: none
+maturity: baseline
+supports:
+  component: [shared-lib, iac-module]

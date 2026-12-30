@@ -1,0 +1,71 @@
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+import main
+from core.app import Kernel, create_app
+from core.settings import Settings, load
+from tests.conftest import FakeTower
+
+
+def test_health_routes(client: TestClient) -> None:
+    assert client.get("/health/live").json() == {"status": "ok"}
+    assert client.get("/health/ready").status_code == 200
+    status = client.get("/health/agent").json()
+    assert status["component_id"] == "<% .Name %>"
+    assert status["status"] == "ok"
+    assert status["budget"]["tokens_today"] == 0
+
+
+def test_not_ready_before_the_start(kernel: Kernel) -> None:
+    response = TestClient(create_app(kernel)).get("/health/ready")
+    assert response.status_code == 503
+
+
+def test_kill_switch_shows_in_the_status(settings: Settings) -> None:
+    app = main.build(settings.model_copy(update={"kill_switch": True}))
+    with TestClient(app) as client:
+        status = client.get("/health/agent").json()
+        assert (status["status"], status["stop_reason"]) == ("stopped", "kill switch")
+        assert client.get("/health/live").status_code == 200
+
+
+def test_heartbeat_reports_and_learns_about_a_hold(kernel: Kernel, tower: FakeTower) -> None:
+    tower.answers["*"] = {"decision": "block", "reason": "hold:42"}
+    with TestClient(create_app(kernel)) as client:
+        for _ in range(50):
+            status = client.get("/health/agent").json()
+            if status["status"] == "stopped":
+                break
+        assert status["stop_reason"] == "hold:42"
+    assert tower.requests[0][0] == "/otlp/v1/logs"
+
+
+def test_tower_client_comes_from_the_settings(settings: Settings) -> None:
+    app = main.build(settings.model_copy(update={"tower_url": "http://127.0.0.1:1"}))
+    with TestClient(app) as client:
+        assert client.get("/health/agent").json()["tower"] in {"unknown", "unavailable"}
+
+
+def test_main_serves_the_configured_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    served: dict[str, Any] = {}
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: served.update(options, app=app))
+    monkeypatch.setattr(main, "load", lambda: load(env={"PORT": "9000"}))
+    main.main()
+    assert served["port"] == 9000
+
+
+def test_an_unknown_plugin_stops_the_start(settings: Settings, plugins_file: Callable[[str], Path]) -> None:
+    path = plugins_file("plugins: [{module: plugins.missing}]")
+    with pytest.raises(Exception, match="does not export PLUGIN"):
+        main.build(settings.model_copy(update={"plugins_file": path}))
+
+
+def test_fake_tower_answers_errors(tower: FakeTower) -> None:
+    tower.status = 500
+    request = httpx.Request("POST", "http://tower.test/api/v1/decide", json={})
+    assert tower(request).status_code == 500

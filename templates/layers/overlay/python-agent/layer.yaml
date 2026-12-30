@@ -1,0 +1,25 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/python-agent
+version: 1.0.0
+title: Python agent
+description: LangGraph loop with guarded models and tools, served at /v1/runs
+axis: overlay
+order: 310
+maturity: stable
+when:
+  language: [python]
+  framework: [langgraph]
+vars:
+  python:
+    dependencies: [langgraph==1.3.6]
+    packages: [agent]
+  env:
+    - {name: LLM_BASE_URL, value: "http://localhost:4000/v1", comment: "OpenAI-compatible endpoint: LiteLLM, vLLM or a provider"}
+    - {name: LLM_API_KEY, value: "", comment: "The gateway key of this agent"}
+    - {name: LLM_MODEL, value: "default", comment: "Model name at the gateway"}
+    - {name: LLM_PROVIDER, value: openai, comment: "gen_ai.provider.name in telemetry and policies"}
+    - {name: LLM_INPUT_USD_PER_MILLION, value: "0", comment: "Prices for the local cost budget. 0 leaves cost to the gateway"}
+    - {name: LLM_OUTPUT_USD_PER_MILLION, value: "0", comment: "Price of a million output tokens"}
+  directories:
+    - {path: src/agent/, purpose: "The agent loop, model client, instructions and HTTP route"}

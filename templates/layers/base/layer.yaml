@@ -27,6 +27,7 @@ managed:
 vars:
   port: 8080
   requirement_test_id: ""
+  source_root: src
   # Shell lines per make target. Later layers append.
   commands:
     setup: []
@@ -64,5 +65,4 @@ files:
   - {path: LICENSE, if: "<% ne .Spec.Repo.License `internal-proprietary` %>"}
   - {path: LICENSE-INTERNAL.md, if: "<% eq .Spec.Repo.License `internal-proprietary` %>"}
   - {path: "scripts/hooks/*.sh", mode: "0755"}
-  - {path: "scripts/hooks/check_signatures.sh", mode: "0755"}
   - {path: "model/contracts/__item__", for_each: contracts}

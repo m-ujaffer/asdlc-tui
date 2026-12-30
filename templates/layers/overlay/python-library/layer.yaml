@@ -1,0 +1,20 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/python-library
+version: 1.0.0
+title: Python library
+description: Typed package with a unit test
+axis: overlay
+maturity: baseline
+when:
+  language: [python]
+  component: [shared-lib]
+vars:
+  python: {packages: ["<% .Pkg %>"]}
+  commands:
+    build: [uv build]
+    run: ["@echo A library has nothing to run"]
+    verify_model: ["asdlc-init audit --only model ."]
+  directories:
+    - {path: "src/<% .Pkg %>/", purpose: The package}
+    - {path: tests/, purpose: Tests}

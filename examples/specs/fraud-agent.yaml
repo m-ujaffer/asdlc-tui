@@ -1,0 +1,17 @@
+# Python agent bound to a system model. The model governs the name,
+# description, domain, squad, architect and component type.
+#   asdlc-init new --config examples/specs/fraud-agent.yaml \
+#     --from-model examples/models/payments-system.yaml --component FraudAgent \
+#     --non-interactive --output ../fraud-agent
+api_version: asdlc.dev/v1
+kind: ScaffoldSpec
+repo:
+  project_key: RISK
+  license: internal-proprietary
+  owner_email: payments@example.com
+  code_owners: ["@acme/payments"]
+language: python
+framework: langgraph
+runtime: containerized-k8s
+quality: { tier: enterprise-prod, ci: github-actions, coverage: 85, observability: true }
+tower: { mode: gitops-only, environment: dev, risk_tier: high, policy_profile: regulated, autonomy: supervised }

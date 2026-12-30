@@ -1,0 +1,25 @@
+"""Interface <% .Item.ID %>, <% .Item.Name %>, from the system model.
+
+Every operation answers 501 until someone implements it.
+"""
+
+from sdk import Plugin, Router, not_implemented
+
+
+class <% .Item.Class %>Plugin(Plugin):
+    """Serves model/<% .Item.Contract %>."""
+
+    name = "<% .Item.Module %>"
+    version = "0.1.0"
+
+    def router(self) -> Router:
+        router = Router(tags=["<% .Item.Name %>"])
+<% range $op := .Item.Operations %>
+        @router.<% lower $op.Method %>("<% $op.Path %>", operation_id="<% $op.ID %>")
+        async def <% snake $op.ID %>(<% range $i, $p := pathParams $op.Path %><% if $i %>, <% end %><% $p %>: str<% end %>) -> None:
+            not_implemented("<% $op.ID %>")
+<% end %>
+        return router
+
+
+PLUGIN = <% .Item.Class %>Plugin

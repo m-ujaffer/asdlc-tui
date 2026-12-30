@@ -1,0 +1,13 @@
+# Every tool this component offers. Declare a tool here before you write it.
+# make verify-model compares the input schemas with the code.
+tools:
+  - name: echo
+    description: Repeat a text. Use it to check that tools work.
+    scopes: ["text:read"]
+    high_impact: false
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000, description: The text to repeat }

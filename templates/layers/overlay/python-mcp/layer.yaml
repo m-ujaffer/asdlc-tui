@@ -1,0 +1,11 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/python-mcp
+version: 1.0.0
+title: Python MCP server
+description: Dependencies of the MCP route
+axis: overlay
+maturity: stable
+when: {language: [python], framework: [mcp-sdk]}
+vars:
+  python: {dependencies: [mcp==2.4.1]}

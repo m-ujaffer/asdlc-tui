@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/fastapi
+version: 1.0.0
+title: FastAPI
+description: typed Python APIs and services
+axis: framework
+value: fastapi
+maturity: stable
+recommended: true
+supports:
+  language: [python]
+  component: [api-service, orchestrator]

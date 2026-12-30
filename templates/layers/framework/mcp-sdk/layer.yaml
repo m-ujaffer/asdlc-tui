@@ -1,0 +1,13 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: framework/mcp-sdk
+version: 1.0.0
+title: Official MCP SDK
+description: Tools over the Model Context Protocol, by the protocol's own SDK
+axis: framework
+value: mcp-sdk
+maturity: stable
+recommended: true
+supports:
+  component: [mcp-server]
+  language: [python, typescript, javascript, go]
