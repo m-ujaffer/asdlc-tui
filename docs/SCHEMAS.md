@@ -26,6 +26,7 @@ kubernetes:                      # leave it out for the defaults
   delivery: helm                 # or argocd, none
   repo_url: ""                   # clone URL, required for argocd
 registry: ""                     # host and path for the image, such as registry.example.com/team. Empty never pushes
+harnesses: [claude-code]         # one or more of claude-code, opencode, codex, copilot, gemini-cli, grok-build
 quality:
   tier: enterprise-prod          # or poc
   ci: github-actions             # or gitlab-ci, azure-devops, jenkins, tekton
@@ -199,10 +200,10 @@ files:
   - {path: .gitignore, strategy: append}                       # merge, append or replace
   - {path: scripts/run.sh, mode: "0755"}
   - {path: infra/otel.yaml, if: "<% .Spec.Quality.Observability %>"}
-  - {path: "src/plugins/__item__.py", for_each: http_interfaces} # or contracts
+  - {path: "src/plugins/__item__.py", for_each: http_interfaces} # or contracts, agent_homes, harnesses
 ```
 
-File names may contain `__pkg__` (name in snake_case), `__name__`, `__item__` (inside `for_each`) and `__ext__` (the var `source_ext`).
+File names may contain `__pkg__` (name in snake_case), `__name__`, `__item__` (inside `for_each`) and `__ext__` (the var `source_ext`). `agent_homes` repeats a file for `.agents` and `.claude`, as needed. `harnesses` converts a subagent in the Claude Code format for each chosen coding agent.
 
 ## `plugin-manifest.yaml`
 

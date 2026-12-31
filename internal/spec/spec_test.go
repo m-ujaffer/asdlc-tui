@@ -162,3 +162,16 @@ func TestLocks(t *testing.T) {
 		t.Errorf("a default value is not a conflict: %v", err)
 	}
 }
+
+func TestValidateHarnesses(t *testing.T) {
+	for want, ids := range map[string][]string{
+		"": {"claude-code", "opencode"}, "at least one": {}, "is not one of": {"vim"}, "listed twice": {"codex", "codex"},
+	} {
+		if err := ValidateHarnesses(ids); (want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), want) {
+			t.Errorf("%v: got %v, want %q", ids, err, want)
+		}
+	}
+	if s := Default(); !s.HasHarness("claude-code") || s.HasHarness("codex") {
+		t.Errorf("unexpected default %v", s.Harnesses)
+	}
+}

@@ -1,0 +1,40 @@
+"""Formats the files that the agent just changed. It runs after each edit."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import events
+
+# File extension to command. {file} becomes the path.
+FORMATTERS: dict[str, list[str]] = <% json .V.format_file %>
+
+
+def format_file(path: str) -> str:
+    """Format one file. Returns the problem, or an empty string."""
+    command = FORMATTERS.get(Path(path).suffix)
+    if command is None or not (events.ROOT / path).is_file():
+        return ""
+    args = [path if part == "{file}" else part for part in command]
+    try:
+        result = subprocess.run(args, cwd=events.ROOT, capture_output=True, text=True, timeout=50, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"The formatter did not run: {error}", file=sys.stderr)
+        return ""
+    if result.returncode == 0:
+        return ""
+    return f"The formatter failed on {path}:\n{result.stdout}{result.stderr}"
+
+
+def main() -> int:
+    event = events.read()
+    if event.kind != "write" or event.foreign:
+        return 0
+    problems = [p for p in map(format_file, event.paths) if p]
+    return events.advise(event, "\n".join(problems)) if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

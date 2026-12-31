@@ -16,6 +16,7 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/model"
 	"github.com/m-ujaffer/asdlc-tui/internal/spec"
 	"github.com/m-ujaffer/asdlc-tui/internal/yamlx"
@@ -25,6 +26,11 @@ import (
 const (
 	ForEachContract      = "contracts"
 	ForEachHTTPInterface = "http_interfaces"
+	// ForEachAgentHome is each directory that gets the rules and skills.
+	ForEachAgentHome = "agent_homes"
+	// ForEachHarness is each chosen coding agent. The file is a subagent in the
+	// Claude Code format, and is converted to the format of the harness.
+	ForEachHarness = "harnesses"
 )
 
 // Context is what templates see.
@@ -39,6 +45,7 @@ type Context struct {
 	ToolVersion string
 	V           map[string]any // merged layer vars
 	Item        any            // current for_each item
+	AgentHomes  []string       // where the rules and skills go. The first is the one to link to
 }
 
 // HTTPInterface is an exposed OpenAPI interface that gets a plugin stub.
@@ -85,7 +92,8 @@ func (c *Context) pathTokens(item string) *strings.Replacer {
 func newContext(in Input, vars map[string]any) *Context {
 	c := &Context{
 		Spec: in.Spec, Slice: model.NewSlice(in.Spec, in.Binding), Contracts: in.Binding.Contracts(),
-		Name: in.Spec.Repo.Name, Pkg: Snake(in.Spec.Repo.Name), ToolVersion: in.ToolVersion, V: vars,
+		AgentHomes: harness.Homes(in.Spec.Harnesses),
+		Name:       in.Spec.Repo.Name, Pkg: Snake(in.Spec.Repo.Name), ToolVersion: in.ToolVersion, V: vars,
 	}
 	for _, i := range c.Slice.Exposes {
 		if i.Protocol == "openapi" && len(i.Operations) > 0 {
@@ -107,6 +115,7 @@ var funcs = template.FuncMap{
 	"indent":   indent,
 	"snake":    func(v string) string { return Snake(strings.ToLower(model.Slug(v))) },
 	"pascal":   func(v string) string { return Pascal(model.Slug(v)) },
+	"list":     func(v ...any) []any { return v },
 	"lower":    strings.ToLower,
 	"join":     join,
 	"has":      func(list []any, v string) bool { return slices.Contains(list, any(v)) },
@@ -356,6 +365,15 @@ func items(kind string, ctx *Context) []item {
 		for _, h := range ctx.HTTP {
 			out = append(out, item{h.Module, h})
 		}
+	case ForEachAgentHome:
+		for _, h := range ctx.AgentHomes {
+			out = append(out, item{h, h})
+		}
+	case ForEachHarness:
+		for _, id := range ctx.Spec.Harnesses {
+			h, _ := harness.Get(id) // the spec is valid
+			out = append(out, item{h.Home, h})
+		}
 	default:
 		out = []item{{}}
 	}
@@ -395,6 +413,11 @@ func renderLayer(l *Layer, base *Context, out map[string]*File) error {
 				}
 			}
 			target := ctx.pathTokens(it.name).Replace(name)
+			if h, ok := it.value.(harness.Harness); ok {
+				if target, content, err = h.Agent(target, content); err != nil {
+					return err
+				}
+			}
 			if err := SafePath(target); err != nil {
 				return err
 			}

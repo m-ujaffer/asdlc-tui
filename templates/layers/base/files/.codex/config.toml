@@ -1,0 +1,22 @@
+# Codex reads this file only after a person trusts the repository, and asks once
+# to trust the hooks in hooks.json. Governed file: change it with asdlc-init sync.
+approval_policy = "on-request"
+default_permissions = "asdlc"
+
+[permissions.asdlc]
+description = "Edit the repository, without secrets, state files and governed files"
+extends = ":workspace"
+
+[permissions.asdlc.filesystem]
+glob_scan_max_depth = 6
+
+[permissions.asdlc.filesystem.":workspace_roots"]
+".agents" = "read"
+".codex" = "read"
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/secrets/**" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/*.tfstate" = "deny"
+"**/*.tfstate.*" = "deny"

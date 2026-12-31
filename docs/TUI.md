@@ -12,11 +12,12 @@
 | 6 | Runtime | Kubernetes, managed cloud, hybrid or air-gapped | |
 | 7 | Kubernetes | Platform, delivery, and the Git address for Argo CD | Skipped without Kubernetes, and for libraries and infrastructure modules. An air-gapped site is offered no managed cluster |
 | 8 | Container registry | Host and path. Empty builds the image without pushing it | Skipped for components without a container, such as libraries |
-| 9 | Quality | Tier, coverage, CI provider, OpenTelemetry | `enterprise-prod` needs at least 80 percent |
-| 10 | Control Tower | Mode, URL, accountable owner, environment, governance tier, policy profile, autonomy | URL and owner only for `connected` |
-| 11 | Output | Directory, Git, registration | Registration only for `connected`. It shows whether the tower answers |
-| 12 | Preview | File tree and file contents. Nothing is written yet | `enter` writes, `esc` goes back |
-| 13 | Result | What was written, warnings and next commands | |
+| 9 | Coding agents | One or several of Claude Code, OpenCode, Codex, GitHub Copilot, Gemini CLI and Grok Build | |
+| 10 | Quality | Tier, coverage, CI provider, OpenTelemetry | `enterprise-prod` needs at least 80 percent |
+| 11 | Control Tower | Mode, URL, accountable owner, environment, governance tier, policy profile, autonomy | URL and owner only for `connected` |
+| 12 | Output | Directory, Git, registration | Registration only for `connected`. It shows whether the tower answers |
+| 13 | Preview | File tree and file contents. Nothing is written yet | `enter` writes, `esc` goes back |
+| 14 | Result | What was written, warnings and next commands | |
 
 ## Keys
 
@@ -27,7 +28,7 @@
 | `esc` | Previous step. On the first step, asks before quitting |
 | `ctrl+c` | Quit. Nothing has been written before the preview is confirmed |
 | `↑` `↓` `pgup` `pgdn` | Move in lists and in the preview |
-| `space` | In the preview, open or close the selected file |
+| `space` | Select a coding agent. In the preview, open or close the selected file |
 
 Validation runs as each field is left, and uses the same rules as `--config`. Going back keeps every answer. A choice that no longer fits, such as a framework after a change of language, goes back to the recommended one.
 

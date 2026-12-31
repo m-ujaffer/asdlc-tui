@@ -11,7 +11,7 @@
 | `audit --report-to-tower` | `POST /api/v1/checks` | Add the tower's pre-deploy checks to the report |
 | Complete stacks | `POST /api/v1/decide` | Policy decision and kill switch, before model and tool calls |
 | Complete stacks | `POST /otlp/v1/logs` | Heartbeat every 30 seconds |
-| Claude hooks | `POST /otlp/v1/logs` | One record per tool call, with names and results only |
+| Coding agent hooks | `POST /otlp/v1/logs` | One record per tool call, with names and results only |
 | Collector | `POST /otlp/v1/traces` | `gen_ai.*` spans, when OpenTelemetry is on |
 
 "Complete stacks" are the ones without the `[starter]` mark in the wizard. A starter reads only the local kill switch.
@@ -59,7 +59,7 @@ X-Policy-Version: 1.4.0
 X-Content-SHA256: <hex digest of the body>
 ```
 
-`asdlc-init` needs: regular files only, at their path in the repository, and only under `.claude/`, `.github/`, `.gitlab/`, `.tekton/`, `scripts/hooks/` and `scripts/ci/`, or one of `SECURITY.md`, `lefthook.yml`, `.editorconfig`, `.gitleaks.toml`, `CODEOWNERS` and `Jenkinsfile`. A wrong digest or any other path is refused.
+`asdlc-init` needs: regular files only, at their path in the repository, and only under `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.gemini/`, `.grok/`, `.opencode/`, `.github/`, `.gitlab/`, `.tekton/`, `scripts/hooks/` and `scripts/ci/`, or one of `SECURITY.md`, `lefthook.yml`, `.editorconfig`, `.gitleaks.toml`, `CODEOWNERS` and `Jenkinsfile`. A wrong digest or any other path is refused.
 
 ### 3. Login for machines
 
@@ -69,6 +69,6 @@ With OIDC on, the tower accepts browser sessions only. `register`, `audit --repo
 
 ### 4. Keep agent audit events and heartbeats
 
-The tower accepts these two log events and does not store them: `asdlc.agent_audit` from the Claude hooks and `asdlc.heartbeat` from services. Both carry the resource attribute `controltower.agent_key`.
+The tower accepts these two log events and does not store them: `asdlc.agent_audit` from the coding agent hooks and `asdlc.heartbeat` from services. Both carry the resource attribute `controltower.agent_key`.
 
 `asdlc-init` needs: the last heartbeat shown per agent, from the attribute `asdlc.status` and the JSON status in the log body, and the audit events listed per agent with `asdlc.hook`, `asdlc.outcome`, `asdlc.guardrail` and `gen_ai.tool.name`.

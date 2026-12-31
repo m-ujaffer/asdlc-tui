@@ -12,6 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/layer"
 	"github.com/m-ujaffer/asdlc-tui/internal/spec"
 	"github.com/m-ujaffer/asdlc-tui/internal/testkit"
@@ -52,6 +53,7 @@ func TestEveryCombination(t *testing.T) {
 						s.Tower.URL, s.Repo.OwnerEmail = "https://tower.example.com", "owner@example.com"
 						s.Quality.Observability = i%2 == 0
 						s.Repo.License = spec.Licenses[i%3]
+						s.Harnesses = harness.IDs()[i%6:]
 						checkRender(t, s)
 					}
 				})
@@ -219,11 +221,18 @@ func checkRender(t *testing.T, s spec.Spec) {
 			t.Errorf("%v: %s: %v", s.Selection(), f.Path, err)
 		}
 	}
-	for _, want := range []string{
-		"CLAUDE.md", "AGENTS.md", "Makefile", "control-tower.yaml", ".claude/settings.json", ".claude/agents/security-auditor.md",
-		".claude/skills/create-adr/SKILL.md", ".mcp.json", "lefthook.yml", "SECURITY.md", ".env.example", ".devcontainer/devcontainer.json",
-		"docs/adr/0001-initial-architecture.md", "model/component-slice.yaml", "model/traceability.yaml",
-	} {
+	want := []string{
+		"AGENTS.md", "Makefile", "control-tower.yaml", ".agents/hooks/guard.py", "lefthook.yml", "SECURITY.md", ".env.example",
+		".devcontainer/devcontainer.json", "docs/adr/0001-initial-architecture.md", "model/component-slice.yaml", "model/traceability.yaml",
+	}
+	for _, home := range harness.Homes(s.Harnesses) {
+		want = append(want, home+"/rules/testing.md", home+"/skills/create-adr/SKILL.md")
+	}
+	for _, id := range s.Harnesses {
+		h, _ := harness.Get(id)
+		want = append(want, h.Config)
+	}
+	for _, want := range want {
 		if !have[want] {
 			t.Errorf("%v: %s is missing", s.Selection(), want)
 		}

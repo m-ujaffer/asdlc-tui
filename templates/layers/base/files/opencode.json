@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "issue-tracker": {
+        "type": "remote",
+        "url": "{env:ISSUE_TRACKER_MCP_URL}",
+        "headers": {
+          "Authorization": "Bearer {env:ISSUE_TRACKER_TOKEN}"
+        },
+        "disabled": true
+      }
+    }
+  }
+}

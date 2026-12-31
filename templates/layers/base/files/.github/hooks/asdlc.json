@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 \"${COPILOT_PROJECT_DIR:-.}/.agents/hooks/guard.py\" copilot || exit 2",
+        "timeoutSec": 10
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 \"${COPILOT_PROJECT_DIR:-.}/.agents/hooks/format_file.py\" copilot",
+        "timeoutSec": 60
+      },
+      {
+        "type": "command",
+        "bash": "python3 \"${COPILOT_PROJECT_DIR:-.}/.agents/hooks/telemetry.py\" copilot",
+        "timeoutSec": 10
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "type": "command",
+        "bash": "python3 \"${COPILOT_PROJECT_DIR:-.}/.agents/hooks/telemetry.py\" copilot",
+        "timeoutSec": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "bash": "python3 \"${COPILOT_PROJECT_DIR:-.}/.agents/hooks/stop_check.py\" copilot",
+        "timeoutSec": 180
+      },
+      {
+        "type": "command",
+        "bash": "python3 \"${COPILOT_PROJECT_DIR:-.}/.agents/hooks/telemetry.py\" copilot",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

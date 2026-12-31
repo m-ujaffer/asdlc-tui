@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/layer"
 	"github.com/m-ujaffer/asdlc-tui/internal/plugin"
 	"github.com/m-ujaffer/asdlc-tui/internal/spec"
@@ -23,7 +24,6 @@ const (
 	File      = ".asdlc-manifest.yaml"
 	TowerFile = "control-tower.yaml"
 	Kind      = "RepositoryManifest"
-	agentsDir = ".claude/agents/"
 )
 
 // Manifest is the repository's governance record.
@@ -109,8 +109,8 @@ func (m *Manifest) SetManaged(contents map[string][]byte) {
 	m.ManagedFiles, m.RegisteredAgents = []ManagedFile{}, []string{}
 	for p, c := range contents {
 		m.ManagedFiles = append(m.ManagedFiles, ManagedFile{p, Sum(c)})
-		if name, ok := strings.CutPrefix(p, agentsDir); ok && strings.HasSuffix(name, ".md") {
-			m.RegisteredAgents = append(m.RegisteredAgents, strings.TrimSuffix(name, ".md"))
+		if name, ok := harness.AgentName(p); ok && !slices.Contains(m.RegisteredAgents, name) {
+			m.RegisteredAgents = append(m.RegisteredAgents, name)
 		}
 	}
 	sort.Slice(m.ManagedFiles, func(i, j int) bool { return m.ManagedFiles[i].Path < m.ManagedFiles[j].Path })

@@ -27,7 +27,7 @@ module-name = [<% range $i, $p := .V.python.packages %><% if $i %>, <% end %>"<%
 line-length = 110
 target-version = "py313"
 # asdlc-init owns the agent hooks
-extend-exclude = [".claude"]
+extend-exclude = [".agents"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "PT"]

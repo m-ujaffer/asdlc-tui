@@ -136,7 +136,7 @@ func (l *Layer) validate() error {
 		if !slices.Contains([]string{"", StrategyMerge, StrategyAppend, StrategyReplace}, r.Strategy) {
 			return fmt.Errorf("%s: unknown strategy %q", r.Path, r.Strategy)
 		}
-		if !slices.Contains([]string{"", ForEachContract, ForEachHTTPInterface}, r.ForEach) {
+		if !slices.Contains([]string{"", ForEachContract, ForEachHTTPInterface, ForEachAgentHome, ForEachHarness}, r.ForEach) {
 			return fmt.Errorf("%s: unknown for_each %q", r.Path, r.ForEach)
 		}
 		if !slices.Contains([]string{"", "0644", "0755"}, r.Mode) {
@@ -351,6 +351,9 @@ func (c *Catalog) DefaultFramework(component, language string) string {
 
 // Complete fills the choices that a spec may leave out.
 func (c *Catalog) Complete(s *spec.Spec) {
+	if len(s.Harnesses) == 0 {
+		s.Harnesses = spec.Default().Harnesses
+	}
 	if s.Framework == "" {
 		s.Framework = c.DefaultFramework(s.Component, s.Language)
 	}

@@ -8,6 +8,7 @@ import (
 
 	"charm.land/huh/v2"
 
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/layer"
 	"github.com/m-ujaffer/asdlc-tui/internal/spec"
 )
@@ -24,6 +25,7 @@ const (
 	stepRuntime
 	stepKubernetes
 	stepRegistry
+	stepHarness
 	stepQuality
 	stepTower
 	stepOutput
@@ -44,6 +46,7 @@ var stepTitles = map[step]string{
 	stepRuntime:        "Runtime",
 	stepKubernetes:     "Kubernetes",
 	stepRegistry:       "Container registry",
+	stepHarness:        "Coding agents",
 	stepQuality:        "Quality",
 	stepTower:          "Control Tower",
 	stepOutput:         "Output",
@@ -210,6 +213,14 @@ func (w *Wizard) groups(s step) []*huh.Group {
 				Placeholder("registry.example.com/team").Value(&a.spec.Registry).Validate(spec.ValidateRegistry),
 			huh.NewNote().Title("Any registry works").Description("Oracle: ocir.REGION.oci.oraclecloud.com/NAMESPACE\nGoogle: REGION-docker.pkg.dev/PROJECT/REPOSITORY\nGitHub: ghcr.io/ORGANIZATION\n\nThe login goes into the secrets of your CI system, never into the repository."),
 		)
+	case stepHarness:
+		var opts []huh.Option[string]
+		for _, h := range harness.All {
+			opts = append(opts, huh.NewOption(h.Title+": "+h.Description, h.ID))
+		}
+		return one(huh.NewMultiSelect[string]().Title("Which coding agents will work in this repository?").
+			Description("Space selects. Each one gets the same rules, skills and guardrail hooks.").
+			Options(opts...).Height(len(opts) + 3).Value(&a.spec.Harnesses).Validate(spec.ValidateHarnesses))
 	case stepQuality:
 		q := &a.spec.Quality
 		return one(

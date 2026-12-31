@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/yamlx"
 )
 
@@ -63,7 +64,8 @@ type Spec struct {
 	Framework    string     `yaml:"framework" json:"framework"`
 	Runtime      string     `yaml:"runtime" json:"runtime"`
 	Kubernetes   Kubernetes `yaml:"kubernetes" json:"kubernetes"`
-	Registry     string     `yaml:"registry" json:"registry"` // host and path, without the image name
+	Registry     string     `yaml:"registry" json:"registry"`   // host and path, without the image name
+	Harnesses    []string   `yaml:"harnesses" json:"harnesses"` // coding agents the repository is set up for
 	Quality      Quality    `yaml:"quality" json:"quality"`
 	Tower        Tower      `yaml:"tower" json:"tower"`
 }
@@ -116,6 +118,7 @@ func Default() Spec {
 		Component: "agent-service",
 		Language:  "python",
 		Runtime:   "containerized-k8s",
+		Harnesses: []string{harness.ClaudeCode},
 		Quality:   Quality{Tier: EnterpriseTier, CI: "github-actions", Coverage: EnterpriseCoverage, Observability: true},
 		Tower:     Tower{Mode: "gitops-only", Environment: "dev", RiskTier: "medium", PolicyProfile: "standard", Autonomy: "supervised"},
 	}
@@ -295,6 +298,25 @@ func ValidateCoverage(tier string, v int) error {
 	return nil
 }
 
+// ValidateHarnesses checks the choice of coding agents.
+func ValidateHarnesses(ids []string) error {
+	if len(ids) == 0 {
+		return fmt.Errorf("choose at least one coding agent")
+	}
+	for i, id := range ids {
+		if err := oneOf(id, harness.IDs()); err != nil {
+			return err
+		}
+		if slices.Contains(ids[:i], id) {
+			return fmt.Errorf("%q is listed twice", id)
+		}
+	}
+	return nil
+}
+
+// HasHarness reports whether the repository is set up for a coding agent.
+func (s Spec) HasHarness(id string) bool { return slices.Contains(s.Harnesses, id) }
+
 func oneOf(v string, allowed []string) error {
 	if slices.Contains(allowed, v) {
 		return nil
@@ -340,6 +362,7 @@ func (s Spec) Validate(c Catalog) error {
 	if s.Kubernetes.Delivery == DeliveryArgoCD || s.Kubernetes.RepoURL != "" {
 		check("kubernetes.repo_url", ValidateRepoURL(s.Kubernetes.RepoURL))
 	}
+	check("harnesses", ValidateHarnesses(s.Harnesses))
 	check("registry", ValidateRegistry(s.Registry))
 	check("quality.coverage", ValidateCoverage(s.Quality.Tier, s.Quality.Coverage))
 	if s.Tower.Mode == TowerConnected || s.Tower.URL != "" {

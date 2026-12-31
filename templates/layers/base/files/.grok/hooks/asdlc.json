@@ -1,0 +1,59 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_WORKSPACE_ROOT:-.}/.agents/hooks/guard.py\" grok-build || exit 2",
+            "timeout": 10,
+            "failClosed": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_WORKSPACE_ROOT:-.}/.agents/hooks/format_file.py\" grok-build",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_WORKSPACE_ROOT:-.}/.agents/hooks/telemetry.py\" grok-build",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_WORKSPACE_ROOT:-.}/.agents/hooks/telemetry.py\" grok-build",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_WORKSPACE_ROOT:-.}/.agents/hooks/stop_check.py\" grok-build",
+            "timeout": 180
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${GROK_WORKSPACE_ROOT:-.}/.agents/hooks/telemetry.py\" grok-build",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

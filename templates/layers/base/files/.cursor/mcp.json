@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "issue-tracker": {
+      "url": "${env:ISSUE_TRACKER_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${env:ISSUE_TRACKER_TOKEN}"
+      }
+    }
+  }
+}

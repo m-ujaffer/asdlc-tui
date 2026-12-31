@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+<%- range (list "make help" "make format" "make format-check" "make lint" "make typecheck" "make test" "make verify-model" "make security" "make verify-all") %>
+    { "action": "shell", "resource": <% json . %>, "effect": "allow" },
+<%- end %>
+<%- range .V.allowed_commands %>
+    { "action": "shell", "resource": <% json . %>, "effect": "allow" },
+<%- end %>
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git push --force *", "effect": "deny" },
+    { "action": "shell", "resource": "terraform apply *", "effect": "deny" },
+    { "action": "shell", "resource": "terraform destroy *", "effect": "deny" },
+<%- range (list "model/*" "src/core/*" "infra/*" "AGENTS.md") %>
+    { "action": "edit", "resource": <% json . %>, "effect": "ask" },
+<%- end %>
+<%- range (list ".agents/*" ".opencode/*" "opencode.json" ".asdlc-manifest.yaml" "infra/*/prod/*") %>
+    { "action": "edit", "resource": <% json . %>, "effect": "deny" },
+<%- end %>
+<%- range $action := (list "read" "edit") %>
+<%- range (list ".env" "*/.env" ".env.*" "*/.env.*" "secrets/*" "*/secrets/*" "*.pem" "*.key" "*.tfstate" "*.tfstate.*") %>
+    { "action": "<% $action %>", "resource": <% json . %>, "effect": "deny" },
+<%- end %>
+    { "action": "<% $action %>", "resource": "*.env.example", "effect": "allow" }<% if eq $action "read" %>,<% end %>
+<%- end %>
+  ]
+}

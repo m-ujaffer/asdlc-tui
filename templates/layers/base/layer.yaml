@@ -8,10 +8,17 @@ axis: base
 maturity: stable
 managed:
   - .claude/settings.json
-  - .claude/hooks/**
   - .claude/agents/**
   - .claude/rules/**
   - .claude/skills/**
+  - .agents/**
+  - .codex/**
+  - .cursor/hooks.json
+  - .gemini/**
+  - .grok/**
+  - .opencode/**
+  - .github/hooks/**
+  - .github/agents/**
   - scripts/hooks/**
   - scripts/ci/**
   - lefthook.yml
@@ -67,4 +74,16 @@ files:
   - {path: LICENSE-INTERNAL.md, if: "<% eq .Spec.Repo.License `internal-proprietary` %>"}
   - {path: "scripts/hooks/*.sh", mode: "0755"}
   - {path: scripts/ci/push_image.sh, mode: "0755", if: "<% and .V.container (ne .Spec.Registry ``) %>"}
+  - {path: "__item__/agents/*", for_each: harnesses}
+  - {path: "__item__/{rules,skills}/**", for_each: agent_homes}
+  - {path: "CLAUDE.md", if: "<% .Spec.HasHarness `claude-code` %>"}
+  - {path: ".claude/settings.json", if: "<% .Spec.HasHarness `claude-code` %>"}
+  - {path: ".mcp.json", if: "<% .Spec.HasHarness `claude-code` %>"}
+  - {path: ".codex/*", if: "<% .Spec.HasHarness `codex` %>"}
+  - {path: ".github/hooks/*", if: "<% .Spec.HasHarness `copilot` %>"}
+  - {path: ".gemini/*", if: "<% .Spec.HasHarness `gemini-cli` %>"}
+  - {path: ".cursor/*", if: "<% .Spec.HasHarness `grok-build` %>"}
+  - {path: ".grok/**", if: "<% .Spec.HasHarness `grok-build` %>"}
+  - {path: ".opencode/**", if: "<% .Spec.HasHarness `opencode` %>"}
+  - {path: "opencode.json", if: "<% .Spec.HasHarness `opencode` %>"}
   - {path: "model/contracts/__item__", for_each: contracts}

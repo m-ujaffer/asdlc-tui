@@ -1,4 +1,4 @@
-"""Stop hook. Asks the agent to fix model drift before it finishes.
+"""Asks the agent to fix model drift before it finishes.
 
 It runs only when src/ or model/ has uncommitted changes, and it blocks at
 most once per stop, so it cannot loop.
@@ -6,19 +6,19 @@ most once per stop, so it cannot loop.
 
 from __future__ import annotations
 
-import json
-import os
 import subprocess
 import sys
 
+import events
+
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
-    root = os.environ.get("CLAUDE_PROJECT_DIR")
-    return subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=170, check=False)
+    return subprocess.run(args, cwd=events.ROOT, capture_output=True, text=True, timeout=170, check=False)
 
 
 def main() -> int:
-    if json.load(sys.stdin).get("stop_hook_active"):
+    event = events.read()
+    if event.stopping_again or event.foreign:
         return 0
     try:
         if not run("git", "status", "--porcelain", "--", "src", "model").stdout.strip():
@@ -29,12 +29,8 @@ def main() -> int:
         return 1
     if result.returncode == 0:
         return 0
-    print(
-        "make verify-model fails. Fix the drift, or explain why it must stay:\n"
-        + (result.stdout + result.stderr)[-4000:],
-        file=sys.stderr,
-    )
-    return 2
+    output = (result.stdout + result.stderr)[-4000:]
+    return events.keep_working(event, f"make verify-model fails. Fix the drift, or explain why it must stay:\n{output}")
 
 
 if __name__ == "__main__":

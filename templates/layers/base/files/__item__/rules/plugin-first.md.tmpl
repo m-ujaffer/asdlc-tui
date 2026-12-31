@@ -16,5 +16,5 @@ Add domain capabilities as plugins in `src/plugins/<name>/`. Do not change `src/
 
 Change `src/core/` or `src/sdk/` only when a plugin cannot be written without it. That needs an ADR and the architect's review.
 <% else %>
-This component has no plugin kernel, because it is a `<% .Spec.Component %>` built with the `<% .Spec.Language %>` starter. Keep each new capability in its own module under `src/`, behind a small interface, so that it can be tested and removed alone. If the component needs a kernel and plugins, record that decision with `/create-adr` first.
+This component has no plugin kernel, because it is a `<% .Spec.Component %>` built with the `<% .Spec.Language %>` starter. Keep each new capability in its own module under `src/`, behind a small interface, so that it can be tested and removed alone. If the component needs a kernel and plugins, record that decision with the `create-adr` skill first.
 <% end -%>

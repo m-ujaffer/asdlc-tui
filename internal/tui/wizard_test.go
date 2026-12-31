@@ -232,7 +232,7 @@ func TestWizardCreatesRepository(t *testing.T) {
 	o := start()
 	o.Spec.Component = "api-service"
 	drive(t, b, o, func(d *driver) {
-		d.sees("Step 1 of 13: System model", "Leave empty to")
+		d.sees("Step 1 of 14: System model", "Leave empty to")
 		d.key("enter")
 		d.identity()
 		d.sees("What are you building?")
@@ -253,6 +253,11 @@ func TestWizardCreatesRepository(t *testing.T) {
 		d.fill("https://registry.example.com")
 		d.sees("without https://")
 		d.fill("ocir.me-jeddah-1.oci.oraclecloud.com/acme/team")
+		d.at(stepHarness)
+		d.sees("Claude Code", "OpenCode: open source", "Codex", "GitHub Copilot", "Gemini CLI", "Grok Build: formerly Cursor")
+		d.key("space", "enter")
+		d.sees("choose at least one coding agent")
+		d.key("down", "space", "down", "space", "enter")
 		d.at(stepQuality)
 		d.key("enter")
 		d.fill("40")
@@ -275,6 +280,9 @@ func TestWizardCreatesRepository(t *testing.T) {
 		d.at(stepResult)
 		d.sees("Created demo-agent", "Installed the Git hooks", "Warn: acme: No budget is set", "make verify-all", "Press any key")
 		s := d.w.plan.Spec
+		if strings.Join(s.Harnesses, " ") != "opencode codex" {
+			t.Errorf("harnesses are %v", s.Harnesses)
+		}
 		if s.Registry != "ocir.me-jeddah-1.oci.oraclecloud.com/acme/team" || s.Framework != "fastapi" || s.Quality.Coverage != 90 || strings.Join(s.Repo.CodeOwners, " ") != "@acme/platform @bob" {
 			t.Errorf("unexpected spec: %+v", s)
 		}
@@ -401,7 +409,7 @@ func TestSingleFrameworkIsSkipped(t *testing.T) {
 			t.Errorf("framework is %q", d.w.a.spec.Framework)
 		}
 		d.key("enter")
-		d.at(stepQuality) // a library has no cluster and no image
+		d.at(stepHarness) // a library has no cluster and no image
 		if d.w.a.spec.Registry != "" {
 			t.Errorf("registry is %q", d.w.a.spec.Registry)
 		}

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/m-ujaffer/asdlc-tui/internal/audit"
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/manifest"
 	"github.com/m-ujaffer/asdlc-tui/internal/plugin"
 	"github.com/m-ujaffer/asdlc-tui/internal/testkit"
@@ -27,7 +28,9 @@ func TestNewRepositoryPasses(t *testing.T) {
 
 // Each case breaks one thing and names the finding it must cause.
 func TestFindings(t *testing.T) {
-	source := testkit.Repo(t, testkit.Engine(t), testkit.Spec())
+	everyAgent := testkit.Spec()
+	everyAgent.Harnesses = harness.IDs()
+	source := testkit.Repo(t, testkit.Engine(t), everyAgent)
 	replace := func(file, old, new string) func(*testing.T, string) {
 		return func(t *testing.T, dir string) {
 			t.Helper()
@@ -70,11 +73,19 @@ func TestFindings(t *testing.T) {
 		{"managed-files", "Cannot read", directory("SECURITY.md")},
 		{"managed-files", "policy checksum", replace(manifest.File, "checksum: sha256:", "checksum: sha256:0")},
 		{"required-files", "baseline file is missing", remove("AGENTS.md")},
-		{"claude-md", "The limit is under 200", write("CLAUDE.md", strings.Repeat("x\n", 200))},
-		{"claude-md", "", remove("CLAUDE.md")},
+		{"required-files", "baseline file is missing", remove("CLAUDE.md")},
+		{"required-files", "baseline file is missing", remove(".codex/hooks.json")},
+		{"agent-guide", "The limit is under 200", write("AGENTS.md", strings.Repeat("x\n", 200))},
+		{"agent-guide", "", remove("AGENTS.md")},
 		{"agent-guardrails", "not valid JSON", write(".claude/settings.json", "{")},
 		{"agent-guardrails", "deny rule Read(.env) is missing", write(".claude/settings.json", `{"disableAllHooks": true}`)},
-		{"agent-guardrails", "The Stop hook is missing", write(".claude/settings.json", `{"hooks": {}}`)},
+		{"agent-guardrails", "wrong shape", write(".claude/settings.json", `{"permissions": 1}`)},
+		{"agent-guardrails", "Claude Code does not run the stop_check hook", write(".claude/settings.json", `{"hooks": {}}`)},
+		{"agent-guardrails", "Codex does not run the guard hook", write(".codex/hooks.json", "{}")},
+		{"agent-guardrails", "GitHub Copilot does not run the guard hook", write(".github/hooks/asdlc.json", "{}")},
+		{"agent-guardrails", "Gemini CLI does not run the guard hook", write(".gemini/settings.json", "{}")},
+		{"agent-guardrails", "Grok Build does not run the guard hook", write(".grok/hooks/asdlc.json", "{}")},
+		{"agent-guardrails", "OpenCode does not run the guard hook", remove(".opencode/plugins/guardrails/index.ts")},
 		{"agent-guardrails", "All hooks are disabled", write(".claude/settings.json", `{"disableAllHooks": true}`)},
 		{"agent-guardrails", "Local settings disable", write(".claude/settings.local.json", `{"disableAllHooks": true}`)},
 		{"agent-guardrails", "", remove(".claude/settings.json")},
@@ -83,6 +94,7 @@ func TestFindings(t *testing.T) {
 		{"mcp-config", "sets API_KEY without", write(".mcp.json", `{"mcpServers": {"a": {"env": {"API_KEY": "abc", "MODE": "x"}}}}`)},
 		{"mcp-config", "", write(".mcp.json", `{"mcpServers": {"a": {"headers": {"Authorization": "Bearer ${TOKEN}"}}}}`)},
 		{"mcp-config", "", remove(".mcp.json")},
+		{"mcp-config", "sets API_KEY without", write("opencode.json", `{"mcp": {"servers": {"a": {"environment": {"API_KEY": "abc"}}}}}`)},
 		{"codeowners", "has no CODEOWNERS", remove(".github/CODEOWNERS")},
 		{"codeowners", "/src/core/ needs review", write(".github/CODEOWNERS", "# x\n* @acme-architect\n")},
 		{"make-targets", `"verify-model" is missing`, replace("Makefile", "\nverify-model:", "\nverify:")},

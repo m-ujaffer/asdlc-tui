@@ -16,6 +16,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/m-ujaffer/asdlc-tui/internal/harness"
 	"github.com/m-ujaffer/asdlc-tui/internal/layer"
 	"github.com/m-ujaffer/asdlc-tui/internal/manifest"
 	"github.com/m-ujaffer/asdlc-tui/internal/model"
@@ -46,7 +47,7 @@ type rule struct {
 var rules = []rule{
 	{"managed-files", managedFiles},
 	{"required-files", requiredFiles},
-	{"claude-md", claudeMD},
+	{"agent-guide", agentGuide},
 	{"agent-guardrails", guardrails},
 	{"mcp-config", mcpConfig},
 	{"codeowners", codeowners},
@@ -173,10 +174,16 @@ func managedFiles(r *Repo) []plugin.Finding {
 
 func requiredFiles(r *Repo) []plugin.Finding {
 	required := []string{
-		"CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".mcp.json", ".editorconfig", "lefthook.yml", "Makefile",
+		"AGENTS.md", ".agents/hooks/guard.py", ".editorconfig", "lefthook.yml", "Makefile",
 		"SECURITY.md", ".gitignore", ".env.example", ".devcontainer/devcontainer.json", manifest.TowerFile,
 		"docs/adr/0000-template.md", "docs/adr/0001-initial-architecture.md",
 		"model/component-slice.yaml", "model/traceability.yaml",
+	}
+	for _, h := range r.harnesses() {
+		required = append(required, h.Config)
+		if h.ID == harness.ClaudeCode {
+			required = append(required, "CLAUDE.md") // it does not read AGENTS.md by itself
+		}
 	}
 	var out []plugin.Finding
 	for _, f := range required {
@@ -187,46 +194,78 @@ func requiredFiles(r *Repo) []plugin.Finding {
 	return out
 }
 
-const maxClaudeLines = 200
+const maxGuideLines = 200
 
-func claudeMD(r *Repo) []plugin.Finding {
-	data, err := r.read("CLAUDE.md")
+func agentGuide(r *Repo) []plugin.Finding {
+	data, err := r.read("AGENTS.md")
 	if err != nil {
 		return nil // required-files reports it
 	}
-	if n := strings.Count(string(data), "\n"); n >= maxClaudeLines {
-		return []plugin.Finding{fail("CLAUDE.md", "The file has %d lines. The limit is under %d", n, maxClaudeLines)}
+	if n := strings.Count(string(data), "\n"); n >= maxGuideLines {
+		return []plugin.Finding{fail("AGENTS.md", "The file has %d lines. The limit is under %d", n, maxGuideLines)}
 	}
 	return nil
+}
+
+// harnesses lists the coding agents that the repository is set up for.
+func (r *Repo) harnesses() []harness.Harness {
+	var out []harness.Harness
+	for _, id := range r.Manifest.Spec.Harnesses {
+		if h, ok := harness.Get(id); ok {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// openCodePlugin runs the hooks, because OpenCode has no hook settings.
+const openCodePlugin = ".opencode/plugins/guardrails/index.ts"
+
+// guardrails checks that every coding agent runs the shared hooks.
+func guardrails(r *Repo) []plugin.Finding {
+	var out []plugin.Finding
+	for _, h := range r.harnesses() {
+		data, err := r.read(h.Config)
+		if err != nil {
+			continue // required-files reports it
+		}
+		if !json.Valid(data) {
+			out = append(out, fail(h.Config, "The file is not valid JSON"))
+			continue
+		}
+		path, format, hooks := h.Config, ".agents/hooks/%s.py", []string{"guard", "format_file", "telemetry", "stop_check"}
+		if h.ID == harness.OpenCode {
+			path, format, hooks = openCodePlugin, `hook("%s"`, hooks[:3]
+			data, _ = r.read(path) // a missing file fails every check below
+		}
+		for _, name := range hooks {
+			if !strings.Contains(string(data), fmt.Sprintf(format, name)) {
+				out = append(out, fail(path, "%s does not run the %s hook", h.Title, name))
+			}
+		}
+		if h.ID == harness.ClaudeCode {
+			out = append(out, claudeSettings(r, h.Config, data)...)
+		}
+	}
+	return out
 }
 
 type settings struct {
 	Permissions struct {
 		Deny []string `json:"deny"`
 	} `json:"permissions"`
-	Hooks           map[string]any `json:"hooks"`
-	DisableAllHooks bool           `json:"disableAllHooks"`
+	DisableAllHooks bool `json:"disableAllHooks"`
 }
 
-func guardrails(r *Repo) []plugin.Finding {
-	const path = ".claude/settings.json"
-	data, err := r.read(path)
-	if err != nil {
-		return nil // required-files reports it
-	}
+func claudeSettings(r *Repo, path string, data []byte) []plugin.Finding {
 	var s settings
 	if err := json.Unmarshal(data, &s); err != nil {
-		return []plugin.Finding{fail(path, "The file is not valid JSON: %v", err)}
+		return []plugin.Finding{fail(path, "The settings have the wrong shape: %v", err)}
 	}
 	var out []plugin.Finding
 	for _, rule := range []string{"Read(.env)", "Edit(.env)", "Read(secrets/**)", "Edit(*.tfstate)"} {
 		if !slices.Contains(s.Permissions.Deny, rule) {
 			out = append(out, fail(path, "The deny rule %s is missing", rule))
-		}
-	}
-	for _, h := range []string{"PreToolUse", "PostToolUse", "Stop"} {
-		if s.Hooks[h] == nil {
-			out = append(out, fail(path, "The %s hook is missing", h))
 		}
 	}
 	if s.DisableAllHooks {
@@ -240,29 +279,40 @@ func guardrails(r *Repo) []plugin.Finding {
 
 var tokenRe = regexp.MustCompile(`(?i)(ghp_|github_pat_|sk-[a-z0-9-]{16}|xox[baprs]-|AKIA[0-9A-Z]{16}|glpat-|eyJ[A-Za-z0-9_-]{20})`)
 
+type mcpServer struct {
+	Env         map[string]string `json:"env"`
+	Environment map[string]string `json:"environment"`
+	Headers     map[string]string `json:"headers"`
+}
+
 func mcpConfig(r *Repo) []plugin.Finding {
-	data, err := r.read(".mcp.json")
-	if err != nil {
-		return nil // required-files reports it
-	}
-	var doc struct {
-		Servers map[string]struct {
-			Env     map[string]string `json:"env"`
-			Headers map[string]string `json:"headers"`
-		} `json:"mcpServers"`
-	}
-	if err := json.Unmarshal(data, &doc); err != nil {
-		return []plugin.Finding{fail(".mcp.json", "The file is not valid JSON: %v", err)}
-	}
 	var out []plugin.Finding
-	if tokenRe.Match(data) {
-		out = append(out, fail(".mcp.json", "The file seems to hold a token. Use a ${VARIABLE} placeholder"))
-	}
-	for name, s := range doc.Servers {
-		for _, values := range []map[string]string{s.Env, s.Headers} {
-			for k, v := range values {
-				if secretName(k) && !strings.Contains(v, "${") {
-					out = append(out, fail(".mcp.json", "Server %s sets %s without a ${VARIABLE} placeholder", name, k))
+	for _, path := range []string{".mcp.json", ".cursor/mcp.json", "opencode.json"} {
+		data, err := r.read(path)
+		if err != nil {
+			continue // not every coding agent uses it
+		}
+		var doc struct {
+			Servers map[string]mcpServer `json:"mcpServers"`
+			MCP     struct {
+				Servers map[string]mcpServer `json:"servers"`
+			} `json:"mcp"` // OpenCode
+		}
+		if err := json.Unmarshal(data, &doc); err != nil {
+			out = append(out, fail(path, "The file is not valid JSON: %v", err))
+			continue
+		}
+		if tokenRe.Match(data) {
+			out = append(out, fail(path, "The file seems to hold a token. Use a placeholder for an environment variable"))
+		}
+		for _, servers := range []map[string]mcpServer{doc.Servers, doc.MCP.Servers} {
+			for name, s := range servers {
+				for _, values := range []map[string]string{s.Env, s.Environment, s.Headers} {
+					for key, value := range values {
+						if secretName(key) && !strings.Contains(value, "${") && !strings.Contains(value, "{env:") {
+							out = append(out, fail(path, "Server %s sets %s without a placeholder for an environment variable", name, key))
+						}
+					}
 				}
 			}
 		}
@@ -298,7 +348,7 @@ func codeowners(r *Repo) []plugin.Finding {
 	}
 	architect := r.Manifest.Spec.Repo.Architect
 	var out []plugin.Finding
-	for _, gate := range []string{"/CLAUDE.md", "/.claude/", "/model/", "/src/core/", "/infra/", "/docs/adr/"} {
+	for _, gate := range []string{"/AGENTS.md", "/.agents/", "/model/", "/src/core/", "/infra/", "/docs/adr/"} {
 		if !slices.Contains(owners[gate], architect) {
 			out = append(out, fail(path, "%s needs review by the Solution Architect %s", gate, architect))
 		}

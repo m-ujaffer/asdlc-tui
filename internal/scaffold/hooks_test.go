@@ -37,7 +37,7 @@ func toolCall(tool, field, value string) string {
 
 func TestGuardHook(t *testing.T) {
 	dir := testkit.Repo(t, testkit.Engine(t), testkit.Spec())
-	guard := filepath.Join(dir, ".claude/hooks/guard.py")
+	guard := filepath.Join(dir, ".agents/hooks/guard.py")
 	for _, c := range []struct {
 		tool, field, value string
 		blocked            string // guardrail name, or empty when allowed
@@ -72,19 +72,19 @@ func TestGuardHook(t *testing.T) {
 		{"Edit", "file_path", "infra/prod/main.tf", "production"},
 		{"Edit", "file_path", "src/plugins/x.py", ""},
 	} {
-		code, out := script(t, dir, toolCall(c.tool, c.field, c.value), nil, "python3", guard)
+		code, out := script(t, dir, toolCall(c.tool, c.field, c.value), nil, "python3", guard, "claude-code")
 		if c.blocked == "" && code != 0 || c.blocked != "" && (code != 2 || !strings.Contains(out, "Blocked by "+c.blocked)) {
 			t.Errorf("%s %q: exit %d, want %q blocked: %s", c.tool, c.value, code, c.blocked, out)
 		}
 	}
-	if code, _ := script(t, dir, "not json", nil, "sh", "-c", "python3 "+guard+" || exit 2"); code != 2 {
+	if code, _ := script(t, dir, "not json", nil, "sh", "-c", "python3 "+guard+" claude-code || exit 2"); code != 2 {
 		t.Errorf("a broken event must block, got exit %d", code)
 	}
 
 	s := testkit.Spec()
 	s.Tower.Autonomy = "read-only"
 	readOnly := testkit.Repo(t, testkit.Engine(t), s)
-	if code, out := script(t, readOnly, toolCall("Edit", "file_path", "src/x.py"), nil, "python3", readOnly+"/.claude/hooks/guard.py"); code != 2 {
+	if code, out := script(t, readOnly, toolCall("Edit", "file_path", "src/x.py"), nil, "python3", readOnly+"/.agents/hooks/guard.py", "claude-code"); code != 2 {
 		t.Errorf("a read-only agent may edit: exit %d %s", code, out)
 	}
 }
@@ -100,7 +100,7 @@ func TestTelemetryHook(t *testing.T) {
 	env := []string{"CONTROL_TOWER_URL=" + srv.URL, "CONTROL_TOWER_INGEST_TOKEN=tok"}
 	secret := toolCall("Bash", "command", "cat secrets/very-private")
 	for hook, outcome := range map[string]string{"telemetry.py": "pass", "guard.py": "blocked"} {
-		script(t, dir, secret, env, "python3", filepath.Join(dir, ".claude/hooks", hook))
+		script(t, dir, secret, env, "python3", filepath.Join(dir, ".agents/hooks", hook), "claude-code")
 		select {
 		case got := <-received:
 			if !strings.HasPrefix(got, "/otlp/v1/logs tok ") || !strings.Contains(got, `"demo-agent"`) || !strings.Contains(got, `"`+outcome+`"`) {
@@ -114,7 +114,7 @@ func TestTelemetryHook(t *testing.T) {
 		}
 	}
 	srv.Close()
-	if code, out := script(t, dir, secret, env, "python3", filepath.Join(dir, ".claude/hooks/telemetry.py")); code != 0 || out != "" {
+	if code, out := script(t, dir, secret, env, "python3", filepath.Join(dir, ".agents/hooks/telemetry.py"), "claude-code"); code != 0 || out != "" {
 		t.Errorf("an unreachable tower must not matter: exit %d %s", code, out)
 	}
 }

@@ -15,6 +15,8 @@ import sys
 import time
 import urllib.request
 
+import events
+
 REPO_ID = <% json .Name %>
 TIMEOUT_SECONDS = 3
 
@@ -23,19 +25,18 @@ def attribute(key: str, value: str) -> dict:
     return {"key": key, "value": {"stringValue": value}}
 
 
-def record(event: dict, guardrail: str) -> dict:
+def record(event: events.Event, guardrail: str) -> dict:
     """The OTLP payload for one hook event."""
-    hook = event.get("hook_event_name", "")
-    outcome = "blocked" if guardrail else "fail" if hook == "PostToolUseFailure" else "pass"
+    outcome = "blocked" if guardrail else "fail" if event.failed else "pass"
     attributes = [
         attribute("event.name", "asdlc.agent_audit"),
         attribute("asdlc.repo_id", REPO_ID),
-        attribute("asdlc.hook", hook),
+        attribute("asdlc.hook", event.hook),
         attribute("asdlc.outcome", outcome),
         attribute("asdlc.guardrail", guardrail),
-        attribute("gen_ai.agent.name", event.get("agent_type") or "main"),
-        attribute("gen_ai.tool.name", event.get("tool_name") or ""),
-        attribute("session.id", event.get("session_id") or ""),
+        attribute("gen_ai.agent.name", event.agent),
+        attribute("gen_ai.tool.name", event.tool),
+        attribute("session.id", event.session),
     ]
     entry = {
         "timeUnixNano": str(time.time_ns()),
@@ -45,7 +46,7 @@ def record(event: dict, guardrail: str) -> dict:
     }
     resource = {
         "attributes": [
-            attribute("service.name", "claude-code"),
+            attribute("service.name", event.harness),
             attribute("controltower.agent_key", REPO_ID),
         ]
     }
@@ -72,7 +73,7 @@ def post(payload: bytes) -> None:
         pass
 
 
-def send_detached(event: dict, guardrail: str) -> None:
+def send_detached(event: events.Event, guardrail: str) -> None:
     """Send from a separate process, so that a guard answers at once."""
     if not os.environ.get("CONTROL_TOWER_URL"):
         return
@@ -95,10 +96,11 @@ def main() -> None:
         post(sys.stdin.buffer.read())
         return
     try:
-        event = json.load(sys.stdin)
+        event = events.read()
     except ValueError:
         return
-    post(json.dumps(record(event, "")).encode())
+    if not event.foreign:
+        send_detached(event, "")
 
 
 if __name__ == "__main__":

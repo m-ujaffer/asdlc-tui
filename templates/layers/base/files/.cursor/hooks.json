@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "python3 \"${CURSOR_PROJECT_DIR:-.}/.agents/hooks/guard.py\" grok-build || exit 2",
+        "timeout": 10,
+        "failClosed": true
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "python3 \"${CURSOR_PROJECT_DIR:-.}/.agents/hooks/format_file.py\" grok-build",
+        "timeout": 60
+      },
+      {
+        "command": "python3 \"${CURSOR_PROJECT_DIR:-.}/.agents/hooks/telemetry.py\" grok-build",
+        "timeout": 10
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "python3 \"${CURSOR_PROJECT_DIR:-.}/.agents/hooks/telemetry.py\" grok-build",
+        "timeout": 10
+      }
+    ],
+    "stop": [
+      {
+        "command": "python3 \"${CURSOR_PROJECT_DIR:-.}/.agents/hooks/stop_check.py\" grok-build",
+        "timeout": 180
+      },
+      {
+        "command": "python3 \"${CURSOR_PROJECT_DIR:-.}/.agents/hooks/telemetry.py\" grok-build",
+        "timeout": 10
+      }
+    ]
+  }
+}

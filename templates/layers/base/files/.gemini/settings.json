@@ -1,0 +1,65 @@
+{
+  "context": {
+    "fileName": [
+      "AGENTS.md"
+    ]
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "guard",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.agents/hooks/guard.py\" gemini-cli || exit 2",
+            "timeout": 10000
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {
+            "name": "format-file",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.agents/hooks/format_file.py\" gemini-cli",
+            "timeout": 60000
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "telemetry",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.agents/hooks/telemetry.py\" gemini-cli",
+            "timeout": 10000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "stop-check",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.agents/hooks/stop_check.py\" gemini-cli",
+            "timeout": 180000
+          },
+          {
+            "name": "telemetry",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.agents/hooks/telemetry.py\" gemini-cli",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}
