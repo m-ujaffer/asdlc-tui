@@ -17,7 +17,7 @@ target=<% .Spec.Registry %>/<% .Name %>
 registry=${target%%/*}
 username=${REGISTRY_USERNAME:-}
 # Azure DevOps passes the text $(NAME) for a variable that is not set.
-case "$username" in '$('*) username= ;; esac
+case "$username" in \$\(*) username= ;; esac
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 
