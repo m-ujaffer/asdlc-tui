@@ -33,6 +33,7 @@ vars:
       - name: Java 21
         run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
     image: maven:3-eclipse-temurin-21
+    setup: ["apt-get update -qq && apt-get install -y -qq --no-install-recommends make python3 >/dev/null"]
   directories:
     - {path: src/main/java/app/, purpose: The code}
     - {path: src/test/java/app/, purpose: "Unit and requirement tests"}

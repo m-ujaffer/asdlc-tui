@@ -1,0 +1,25 @@
+# A person syncs production, after the change is merged.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: <% .Name %>-prod
+spec:
+  project: <% .Name %>
+  source:
+    repoURL: <% json .Spec.Kubernetes.RepoURL %>
+    targetRevision: main
+    path: infra/helm
+    helm:
+      releaseName: <% .Name %>
+      valueFiles: [values-<% .Spec.Kubernetes.Platform %>.yaml, env/prod/values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: <% .Name %>-prod
+  syncPolicy:
+<%- if eq .Spec.Kubernetes.Platform "openshift" %>
+    syncOptions: [ApplyOutOfSyncOnly=true]
+<%- else %>
+    syncOptions: [CreateNamespace=true, ApplyOutOfSyncOnly=true]
+    managedNamespaceMetadata:
+      labels: { pod-security.kubernetes.io/enforce: restricted }
+<%- end %>

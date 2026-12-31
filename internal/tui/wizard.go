@@ -164,6 +164,10 @@ func (w *Wizard) leave() tea.Cmd {
 		if !hasOption(w, w.a.spec.Framework) {
 			w.a.spec.Framework = ""
 		}
+	case stepKubernetes:
+		if w.a.spec.Kubernetes.Delivery != spec.DeliveryArgoCD {
+			w.a.spec.Kubernetes.RepoURL = ""
+		}
 	case stepTower:
 		return tea.Batch(w.startProbe(), w.forward())
 	case stepOutput:

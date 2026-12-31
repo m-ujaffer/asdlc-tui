@@ -1,0 +1,26 @@
+# Follows main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: <% .Name %>-staging
+spec:
+  project: <% .Name %>
+  source:
+    repoURL: <% json .Spec.Kubernetes.RepoURL %>
+    targetRevision: main
+    path: infra/helm
+    helm:
+      releaseName: <% .Name %>
+      valueFiles: [values-<% .Spec.Kubernetes.Platform %>.yaml, env/staging/values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: <% .Name %>-staging
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+<%- if eq .Spec.Kubernetes.Platform "openshift" %>
+    syncOptions: [ApplyOutOfSyncOnly=true]
+<%- else %>
+    syncOptions: [CreateNamespace=true, ApplyOutOfSyncOnly=true]
+    managedNamespaceMetadata:
+      labels: { pod-security.kubernetes.io/enforce: restricted }
+<%- end %>

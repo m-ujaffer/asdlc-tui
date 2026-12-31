@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: platform/none
+version: 1.0.0
+title: None
+description: does not run on Kubernetes
+axis: platform
+value: none
+maturity: stable
+excludes:
+  - runtime: [containerized-k8s, self-hosted-airgapped, hybrid]
+    component: [agent-service, mcp-server, orchestrator, api-service, web-ui]

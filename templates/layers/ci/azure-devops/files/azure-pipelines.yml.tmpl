@@ -8,21 +8,24 @@ pool: { vmImage: ubuntu-24.04 }
 jobs:
   - job: verify
     timeoutInMinutes: 30
-    container: <% .V.ci.image %>
     steps:
       - checkout: self
         fetchDepth: 0
+      # A container job has no root user, which the tools need.
       - script: |
+          docker run --rm --volume "$PWD:/work" --workdir /work --entrypoint sh <% .V.ci.image %> -euc '
+            git config --global --add safe.directory /work
 <%- range .V.ci.setup %>
-          <% . %>
+            <% . %>
 <%- end %>
-          mkdir -p "$HOME/.local/bin"
-          export PATH="$HOME/.local/bin:$PATH"
-          TOOLS_DIR="$HOME/.local/bin" sh .devcontainer/install-tools.sh
-          make setup
-          make verify-all
-          make audit-deps
-          gitleaks git --redact --no-banner .
+            mkdir -p "$HOME/.local/bin"
+            export PATH="$HOME/.local/bin:$PATH"
+            TOOLS_DIR="$HOME/.local/bin" sh .devcontainer/install-tools.sh
+            make setup
+            make verify-all
+            make audit-deps
+            gitleaks git --redact --no-banner .
+          '
         displayName: Verify
 <% if eq .Spec.Quality.Tier "enterprise-prod" %>
   - job: supply_chain

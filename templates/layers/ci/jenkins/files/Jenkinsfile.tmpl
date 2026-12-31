@@ -1,0 +1,147 @@
+<%- $pod := eq .Spec.Kubernetes.Platform "openshift" -%>
+// Runs as a multibranch pipeline.
+<%- if $pod %>
+// Needs the Kubernetes plugin. The pods run as service account jenkins.
+<%- if or .V.ci.setup (and .V.container (eq .Spec.Quality.Tier "enterprise-prod")) %>
+// Some containers run as root, so that service account needs an SCC such as
+// pipelines-scc from OpenShift Pipelines.
+<%- end %>
+<%- else %>
+// Needs the Docker Pipeline plugin, and an agent with Docker.
+<%- end %>
+pipeline {
+    agent none
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds(abortPrevious: true)
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+    }
+    stages {
+        stage('Verify') {
+<%- if $pod %>
+            agent {
+                kubernetes {
+                    defaultContainer 'tools'
+                    yaml """
+                        apiVersion: v1
+                        kind: Pod
+                        spec:
+                          serviceAccountName: jenkins
+                          containers:
+                            - name: tools
+                              image: <% .V.ci.image %>
+                              command: [sleep, infinity]
+                              env:
+                                - { name: HOME, value: /tmp }
+<%- if .V.ci.setup %>
+                              securityContext: { runAsUser: 0 }
+<%- end %>
+                    """.stripIndent()
+                }
+            }
+<%- else %>
+            agent {
+                docker {
+                    image '<% .V.ci.image %>'
+                    args '--user root --entrypoint='
+                }
+            }
+<%- end %>
+            steps {
+                sh '''
+                    set -eu
+                    git config --global --add safe.directory "$PWD"
+<%- range .V.ci.setup %>
+                    <% . %>
+<%- end %>
+                    mkdir -p "$HOME/.local/bin"
+                    export PATH="$HOME/.local/bin:$PATH"
+                    TOOLS_DIR="$HOME/.local/bin" sh .devcontainer/install-tools.sh
+                    make setup
+                    make verify-all
+                    make audit-deps
+                    gitleaks git --redact --no-banner .
+                    if [ -n "${CHANGE_TARGET:-}" ]; then
+                        git rev-parse --quiet --verify "origin/$CHANGE_TARGET" >/dev/null ||
+                            git fetch origin "+refs/heads/$CHANGE_TARGET:refs/remotes/origin/$CHANGE_TARGET"
+                        for commit in $(git rev-list --no-merges "origin/$CHANGE_TARGET..HEAD"); do
+                            git log -1 --format=%B "$commit" > /tmp/message
+                            scripts/hooks/commit_msg.sh /tmp/message
+                        done
+                    fi
+                '''
+            }
+<%- if not $pod %>
+            post {
+                always {
+                    // The container runs as root. Jenkins must be able to clean up.
+                    sh 'chown -R "$(stat -c %u:%g .)" .'
+                }
+            }
+<%- end %>
+        }
+<%- if eq .Spec.Quality.Tier "enterprise-prod" %>
+        stage('Supply chain') {
+<%- if $pod %>
+            agent {
+                kubernetes {
+                    defaultContainer 'trivy'
+                    yaml """
+                        apiVersion: v1
+                        kind: Pod
+                        spec:
+                          serviceAccountName: jenkins
+                          containers:
+<%- if .V.container %>
+                            - name: buildah
+                              image: quay.io/buildah/stable:v1.46.1
+                              command: [sleep, infinity]
+                              securityContext: { runAsUser: 0, capabilities: { add: [SETFCAP] } }
+<%- end %>
+                            - name: trivy
+                              image: aquasec/trivy:0.77.0
+                              command: [sleep, infinity]
+                              env:
+                                - { name: HOME, value: /tmp }
+                    """.stripIndent()
+                }
+            }
+            steps {
+<%- if .V.container %>
+                container('buildah') {
+                    sh '''
+                        buildah --storage-driver vfs build --isolation chroot --tag <% .Name %>:ci .
+                        buildah --storage-driver vfs push <% .Name %>:ci docker-archive:image.tar
+                        chmod a+r image.tar
+                    '''
+                }
+                sh '''
+                    trivy image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+                    trivy image --input image.tar --format spdx-json --output sbom.spdx.json
+                '''
+<%- else %>
+                sh 'trivy fs --format spdx-json --output sbom.spdx.json .'
+<%- end %>
+                archiveArtifacts 'sbom.spdx.json'
+            }
+<%- else %>
+            agent any
+            steps {
+<%- if .V.container %>
+                sh '''
+                    docker build --tag <% .Name %>:ci .
+                    docker save <% .Name %>:ci --output image.tar
+                    docker run --rm --user "$(id -u)" --env HOME=/tmp --volume "$PWD:/work" --workdir /work aquasec/trivy:0.77.0 image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+                    docker run --rm --user "$(id -u)" --env HOME=/tmp --volume "$PWD:/work" --workdir /work aquasec/trivy:0.77.0 image --input image.tar --format spdx-json --output sbom.spdx.json
+                    rm image.tar
+                '''
+<%- else %>
+                sh 'docker run --rm --user "$(id -u)" --env HOME=/tmp --volume "$PWD:/work" --workdir /work aquasec/trivy:0.77.0 fs --format spdx-json --output sbom.spdx.json .'
+<%- end %>
+                archiveArtifacts 'sbom.spdx.json'
+            }
+<%- end %>
+        }
+<%- end %>
+    }
+}

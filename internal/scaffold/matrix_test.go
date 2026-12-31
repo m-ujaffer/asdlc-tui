@@ -37,6 +37,12 @@ func TestEveryCombination(t *testing.T) {
 						s := testkit.Spec()
 						s.Component, s.Language, s.Framework = component.Value, language.Value, framework.Value
 						s.Runtime = pick(c, spec.AxisRuntime, i)
+						cluster := map[string]string{spec.AxisComponent: s.Component, spec.AxisRuntime: s.Runtime}
+						s.Kubernetes.Platform = pickFrom(c.Compatible(spec.AxisPlatform, cluster), i)
+						s.Kubernetes.Delivery = pickFrom(c.Compatible(spec.AxisDelivery, cluster), i/2)
+						if s.Kubernetes.Delivery == spec.DeliveryArgoCD {
+							s.Kubernetes.RepoURL = "https://git.example.com/team/app.git"
+						}
 						s.Quality.Tier = pick(c, spec.AxisTier, i/4)
 						s.Quality.CI = pick(c, spec.AxisCI, i)
 						s.Tower.Mode = pick(c, spec.AxisTower, i/4)
@@ -79,6 +85,86 @@ func TestCompleteStacks(t *testing.T) {
 func pick(c *layer.Catalog, axis string, i int) string {
 	v := c.Values(axis)
 	return v[i%len(v)]
+}
+
+func pickFrom(options []layer.Option, i int) string { return options[i%len(options)].Value }
+
+// TestEveryPlatform renders each Kubernetes platform with each delivery and CI.
+func TestEveryPlatform(t *testing.T) {
+	e := testkit.Engine(t)
+	c := e.Host.Catalog
+	service := map[string]string{spec.AxisComponent: "api-service", spec.AxisRuntime: "containerized-k8s"}
+	platforms := c.Compatible(spec.AxisPlatform, service)
+	if len(platforms) != 5 {
+		t.Errorf("got platforms %v", platforms)
+	}
+	for _, platform := range platforms {
+		for _, delivery := range c.Compatible(spec.AxisDelivery, service) {
+			for _, ci := range c.Values(spec.AxisCI) {
+				s := testkit.Spec()
+				s.Component, s.Quality.CI = "api-service", ci
+				s.Kubernetes = spec.Kubernetes{Platform: platform.Value, Delivery: delivery.Value, RepoURL: "https://git.example.com/team/app.git"}
+				checkRender(t, s)
+			}
+		}
+	}
+}
+
+func TestPlatformFiles(t *testing.T) {
+	s := testkit.Spec()
+	s.Kubernetes = spec.Kubernetes{Platform: "openshift", Delivery: "argocd", RepoURL: "https://git.example.com/team/app.git"}
+	s.Quality.CI = "jenkins"
+	for _, c := range []struct {
+		ci, path, want string
+	}{
+		{"jenkins", "Jenkinsfile", "kubernetes {"},
+		{"jenkins", "docs/pull_request_template.md", "Rollback Plan"},
+		{"jenkins", "CODEOWNERS", "/infra/ @acme-architect"},
+		{"tekton", ".tekton/ci.yaml", "SETFCAP"},
+		{"tekton", "infra/helm/values-openshift.yaml", "runAsUser: null"},
+		{"tekton", "infra/argocd/project.yaml", "route.openshift.io"},
+		{"tekton", "infra/argocd/dev/application.yaml", "automated:"},
+		{"tekton", "infra/argocd/prod/application.yaml", "env/prod/values.yaml"},
+	} {
+		s.Quality.CI = c.ci
+		if got := planned(t, s)[c.path]; !strings.Contains(got, c.want) {
+			t.Errorf("%s does not contain %q:\n%s", c.path, c.want, got)
+		}
+	}
+	files := planned(t, s)
+	if strings.Contains(files["infra/argocd/prod/application.yaml"], "automated:") {
+		t.Error("production must wait for a person")
+	}
+	if _, ok := files["infra/helm/values-gke.yaml"]; ok {
+		t.Error("the values of another platform were written")
+	}
+
+	// A spec from before these choices existed gets the defaults.
+	s.Kubernetes = spec.Kubernetes{}
+	if _, ok := planned(t, s)["infra/helm/values-generic.yaml"]; !ok {
+		t.Error("a spec without a platform must use any Kubernetes")
+	}
+	s.Runtime = "cloud-managed"
+	for path := range planned(t, s) {
+		if strings.HasPrefix(path, "infra/helm") || strings.HasPrefix(path, "infra/argocd") {
+			t.Errorf("%s is not for a managed cloud service", path)
+		}
+	}
+	s.Kubernetes.Platform = "gke"
+	if _, err := testkit.Engine(t).Plan(t.Context(), s, nil); err == nil || !strings.Contains(err.Error(), "does not support runtime") {
+		t.Errorf("got %v", err)
+	}
+}
+
+func planned(t *testing.T, s spec.Spec) map[string]string {
+	t.Helper()
+	p, err := testkit.Engine(t).Plan(t.Context(), s, nil)
+	testkit.Must(t, p, err)
+	out := map[string]string{}
+	for _, f := range p.Files {
+		out[f.Path] = string(f.Content)
+	}
+	return out
 }
 
 func checkRender(t *testing.T, s spec.Spec) {

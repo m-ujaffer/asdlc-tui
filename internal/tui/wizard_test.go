@@ -232,7 +232,7 @@ func TestWizardCreatesRepository(t *testing.T) {
 	o := start()
 	o.Spec.Component = "api-service"
 	drive(t, b, o, func(d *driver) {
-		d.sees("Step 1 of 11: System model", "Leave empty to")
+		d.sees("Step 1 of 12: System model", "Leave empty to")
 		d.key("enter")
 		d.identity()
 		d.sees("What are you building?")
@@ -245,6 +245,9 @@ func TestWizardCreatesRepository(t *testing.T) {
 		d.key("enter")
 		d.at(stepRuntime)
 		d.key("enter")
+		d.at(stepKubernetes)
+		d.sees("Any Kubernetes", "Red Hat OpenShift", "Google GKE", "Amazon EKS", "Azure AKS", "Argo CD")
+		d.key("enter", "enter")
 		d.at(stepQuality)
 		d.key("enter")
 		d.fill("40")
@@ -389,11 +392,78 @@ func TestSingleFrameworkIsSkipped(t *testing.T) {
 		d.identity()
 		d.key("enter", "enter")
 		d.at(stepRuntime)
-		if d.w.a.spec.Framework != layer.NoFramework {
+		if d.w.a.spec.Framework != layer.None {
 			t.Errorf("framework is %q", d.w.a.spec.Framework)
 		}
 		d.key("esc")
 		d.at(stepLanguage)
+	})
+}
+
+func TestKubernetesChoices(t *testing.T) {
+	drive(t, newBackend(t), start(), func(d *driver) {
+		toRuntime := func() {
+			t.Helper()
+			for d.w.step < stepRuntime {
+				d.key("enter")
+			}
+		}
+		kubernetes := func(want spec.Kubernetes) {
+			t.Helper()
+			if got := d.w.a.spec.Kubernetes; got != want {
+				t.Errorf("got %+v, want %+v", got, want)
+			}
+		}
+		d.key("enter")
+		d.identity()
+		toRuntime()
+		d.key("enter")
+		d.at(stepKubernetes)
+		for d.w.a.spec.Kubernetes.Platform != "openshift" {
+			d.key("down")
+		}
+		d.key("enter")
+		for d.w.a.spec.Kubernetes.Delivery != spec.DeliveryArgoCD {
+			d.key("down")
+		}
+		d.key("enter")
+		d.sees("Git address of this repository")
+		d.fill("https://token@git.example.com/team/app.git")
+		d.sees("must not hold credentials")
+		d.fill("https://git.example.com/team/app.git")
+		d.at(stepQuality)
+		kubernetes(spec.Kubernetes{Platform: "openshift", Delivery: "argocd", RepoURL: "https://git.example.com/team/app.git"})
+
+		// An air-gapped site has no managed clusters, and OpenShift stays.
+		d.key("esc", "esc")
+		d.at(stepRuntime)
+		for d.w.a.spec.Runtime != "self-hosted-airgapped" {
+			d.key("down")
+		}
+		d.key("enter")
+		if strings.Contains(d.screen(), "GKE") {
+			t.Error("a managed cluster is offered for an air-gapped site")
+		}
+		d.key("enter", "up", "enter")
+		d.at(stepQuality)
+		kubernetes(spec.Kubernetes{Platform: "openshift", Delivery: "helm"})
+
+		// Without Kubernetes there is nothing to ask, and every runtime is offered.
+		d.key("esc", "esc")
+		for d.w.a.spec.Runtime != "cloud-managed" {
+			d.key("down")
+		}
+		d.key("enter")
+		d.at(stepQuality)
+		kubernetes(spec.Kubernetes{Platform: "none", Delivery: "none"})
+		d.key("esc")
+		d.at(stepRuntime)
+		for d.w.a.spec.Runtime != "containerized-k8s" {
+			d.key("up")
+		}
+		d.key("enter")
+		d.at(stepKubernetes)
+		kubernetes(spec.Kubernetes{Platform: "generic", Delivery: "helm"})
 	})
 }
 

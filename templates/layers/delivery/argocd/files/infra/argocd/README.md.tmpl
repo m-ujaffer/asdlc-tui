@@ -1,0 +1,40 @@
+# Delivery with Argo CD
+
+Argo CD reads this repository. A merge to `main` is the deployment to dev and staging. Production shows as out of sync until a person syncs it.
+
+## Set up once
+
+1. Set `image.repository` in `infra/helm/values.yaml`.
+2. Give Argo CD read access to <% .Spec.Kubernetes.RepoURL %>.
+<%- if eq .Spec.Kubernetes.Platform "openshift" %>
+3. A cluster administrator creates the projects, and lets your Argo CD instance manage them. Use an instance for applications, not the default one in `openshift-gitops`, which is for cluster configuration.
+
+   ```sh
+   for environment in dev staging prod; do
+     oc new-project <% .Name %>-$environment
+     oc label namespace <% .Name %>-$environment argocd.argoproj.io/managed-by=ARGOCD_NAMESPACE
+   done
+   ```
+
+4. Create the Argo CD project and the applications:
+
+   ```sh
+   oc apply -n ARGOCD_NAMESPACE -f infra/argocd/project.yaml
+   oc apply -n ARGOCD_NAMESPACE -f infra/argocd/dev -f infra/argocd/staging -f infra/argocd/prod
+   ```
+<%- else %>
+3. Create the Argo CD project and the applications:
+
+   ```sh
+   kubectl apply -n argocd -f infra/argocd/project.yaml
+   kubectl apply -n argocd -f infra/argocd/dev -f infra/argocd/staging -f infra/argocd/prod
+   ```
+<%- end %>
+
+## Release
+
+1. Push the image to your registry and note its digest. The generated CI pipeline builds and scans the image, and does not push it.
+2. Run `infra/argocd/promote.sh dev sha256:...`, commit, and open a pull request.
+3. Repeat for staging and prod with the same digest, so that each environment runs the same image.
+
+To roll back, revert the pull request.

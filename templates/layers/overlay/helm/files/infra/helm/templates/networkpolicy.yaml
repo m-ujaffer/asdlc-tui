@@ -19,4 +19,12 @@ spec:
     - to:
         - ipBlock: { cidr: {{ . }} }
     {{- end }}
+    {{- if .Values.cloudIdentity.enabled }}
+    {{- range .Values.cloudIdentity.endpoints }}
+    - to:
+        - ipBlock: { cidr: {{ .cidr }} }
+      ports:
+        - { port: {{ .port }} }
+    {{- end }}
+    {{- end }}
 {{- end }}

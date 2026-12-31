@@ -44,9 +44,7 @@ func (e *Engine) Import(ctx context.Context, ref string) (*model.Imported, error
 // Render. It does not touch the disk.
 func (e *Engine) Plan(ctx context.Context, s spec.Spec, b *model.Binding) (*Plan, error) {
 	b.Locks().Apply(&s)
-	if s.Framework == "" {
-		s.Framework = e.Host.Catalog.DefaultFramework(s.Component, s.Language)
-	}
+	e.Host.Catalog.Complete(&s)
 	if err := s.Validate(e.Host.Catalog); err != nil {
 		return nil, err
 	}

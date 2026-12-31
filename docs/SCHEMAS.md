@@ -21,9 +21,13 @@ component: agent-service
 language: python
 framework: langgraph             # empty picks the recommended one
 runtime: containerized-k8s
+kubernetes:                      # leave it out for the defaults
+  platform: generic              # or openshift, gke, eks, aks, none
+  delivery: helm                 # or argocd, none
+  repo_url: ""                   # clone URL, required for argocd
 quality:
   tier: enterprise-prod          # or poc
-  ci: github-actions             # or gitlab-ci, azure-devops
+  ci: github-actions             # or gitlab-ci, azure-devops, jenkins, tekton
   coverage: 80
   observability: true
 tower:
@@ -179,7 +183,7 @@ id: language/rust
 version: 1.0.0
 title: Rust
 description: cargo, clippy, rustfmt
-axis: language          # base, language, component, framework, overlay, runtime, tier, ci, tower, model
+axis: language          # base, language, component, framework, overlay, runtime, platform, delivery, tier, ci, tower, model
 value: rust
 maturity: stable        # or baseline
 recommended: false      # true lists the choice first

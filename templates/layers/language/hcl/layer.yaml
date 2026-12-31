@@ -37,7 +37,12 @@ vars:
         with:
           terraform_version: 1.17.3
           terraform_wrapper: false
-    image: hashicorp/terraform:1.17.3
+    # The Terraform image has no make, and an entrypoint that CI systems reject.
+    image: python:3.13-trixie
+    setup:
+      - file="terraform_1.17.3_linux_$(dpkg --print-architecture).zip"
+      - (cd /tmp && curl -fsSLO "https://releases.hashicorp.com/terraform/1.17.3/$file" && curl -fsSLO https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS)
+      - (cd /tmp && grep " $file$" terraform_1.17.3_SHA256SUMS | sha256sum -c - && python3 -m zipfile -e "$file" /usr/local/bin && chmod 0755 /usr/local/bin/terraform)
   directories:
     - {path: main.tf, purpose: "The root module: inputs, outputs and calls to modules/"}
     - {path: modules/, purpose: Reusable modules}

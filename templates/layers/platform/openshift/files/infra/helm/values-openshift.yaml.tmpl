@@ -1,0 +1,12 @@
+# Settings for OpenShift 4, also as ROSA or ARO:
+#   helm upgrade --install <% .Name %> infra/helm -f infra/helm/values-openshift.yaml
+# Internal registry: image-registry.openshift-image-registry.svc:5000/<project>/<% .Name %>
+
+# The restricted SCC gives each project its own user ids and refuses others.
+podSecurityContext:
+  runAsUser: null
+  runAsGroup: null
+expose:
+  enabled: false
+  kind: Route
+  host: <% .Name %>.apps.example.com

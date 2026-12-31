@@ -23,13 +23,15 @@ const (
 	AxisComponent = "component"
 	AxisFramework = "framework"
 	AxisRuntime   = "runtime"
+	AxisPlatform  = "platform"
+	AxisDelivery  = "delivery"
 	AxisTier      = "tier"
 	AxisCI        = "ci"
 	AxisTower     = "tower"
 )
 
 // Axes lists every selectable axis in wizard order.
-var Axes = []string{AxisComponent, AxisLanguage, AxisFramework, AxisRuntime, AxisTier, AxisCI, AxisTower}
+var Axes = []string{AxisComponent, AxisLanguage, AxisFramework, AxisRuntime, AxisPlatform, AxisDelivery, AxisTier, AxisCI, AxisTower}
 
 // Closed sets. Unlike axes, plugins cannot extend these.
 var (
@@ -39,6 +41,9 @@ var (
 	Policies     = []string{"standard", "regulated", "experimental"}
 	RiskTiers    = []string{"low", "medium", "high"}
 )
+
+// DeliveryArgoCD is the only delivery that needs a repository URL.
+const DeliveryArgoCD = "argocd"
 
 // TowerConnected is the only tower mode that needs a URL.
 const TowerConnected = "connected"
@@ -52,13 +57,22 @@ const (
 // Spec is a complete scaffold request.
 type Spec struct {
 	yamlx.Header `yaml:",inline"`
-	Repo         Repo    `yaml:"repo" json:"repo"`
-	Component    string  `yaml:"component" json:"component"`
-	Language     string  `yaml:"language" json:"language"`
-	Framework    string  `yaml:"framework" json:"framework"`
-	Runtime      string  `yaml:"runtime" json:"runtime"`
-	Quality      Quality `yaml:"quality" json:"quality"`
-	Tower        Tower   `yaml:"tower" json:"tower"`
+	Repo         Repo       `yaml:"repo" json:"repo"`
+	Component    string     `yaml:"component" json:"component"`
+	Language     string     `yaml:"language" json:"language"`
+	Framework    string     `yaml:"framework" json:"framework"`
+	Runtime      string     `yaml:"runtime" json:"runtime"`
+	Kubernetes   Kubernetes `yaml:"kubernetes" json:"kubernetes"`
+	Quality      Quality    `yaml:"quality" json:"quality"`
+	Tower        Tower      `yaml:"tower" json:"tower"`
+}
+
+// Kubernetes is the cluster section. Both choices are "none" for a component
+// that does not run on Kubernetes.
+type Kubernetes struct {
+	Platform string `yaml:"platform" json:"platform"`
+	Delivery string `yaml:"delivery" json:"delivery"`
+	RepoURL  string `yaml:"repo_url" json:"repo_url"`
 }
 
 // Repo is the identity and ownership section.
@@ -136,6 +150,8 @@ func (s Spec) Selection() map[string]string {
 		AxisComponent: s.Component,
 		AxisFramework: s.Framework,
 		AxisRuntime:   s.Runtime,
+		AxisPlatform:  s.Kubernetes.Platform,
+		AxisDelivery:  s.Kubernetes.Delivery,
 		AxisTier:      s.Quality.Tier,
 		AxisCI:        s.Quality.CI,
 		AxisTower:     s.Tower.Mode,
@@ -152,6 +168,7 @@ var (
 	nameRe    = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 	projectRe = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,9}$`)
 	emailRe   = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
+	gitSSHRe  = regexp.MustCompile(`^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._~/-]+$`)
 	ownerRe   = regexp.MustCompile(`^(@[A-Za-z0-9][A-Za-z0-9-]*(/[A-Za-z0-9._-]+)?|[^@\s]+@[^@\s]+\.[^@\s]+)$`)
 )
 
@@ -239,6 +256,22 @@ func ValidateTowerURL(v string) error {
 	return fmt.Errorf("the Control Tower URL must use https")
 }
 
+// ValidateRepoURL checks the address that Argo CD reads the repository from.
+// It ends up in a manifest, so it must not hold credentials.
+func ValidateRepoURL(v string) error {
+	if gitSSHRe.MatchString(v) {
+		return nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Host == "" || strings.Trim(u.Path, "/") == "" || !slices.Contains([]string{"https", "ssh"}, u.Scheme) {
+		return fmt.Errorf("use the clone URL, such as https://git.example.com/team/app.git or git@git.example.com:team/app.git")
+	}
+	if _, secret := u.User.Password(); secret || (u.Scheme == "https" && u.User != nil) {
+		return fmt.Errorf("the repository URL must not hold credentials")
+	}
+	return nil
+}
+
 // ValidateCoverage checks the coverage gate for a tier.
 func ValidateCoverage(tier string, v int) error {
 	if v < 0 || v > 100 {
@@ -291,6 +324,9 @@ func (s Spec) Validate(c Catalog) error {
 	}
 	if known {
 		check("combination", c.Supports(selection))
+	}
+	if s.Kubernetes.Delivery == DeliveryArgoCD || s.Kubernetes.RepoURL != "" {
+		check("kubernetes.repo_url", ValidateRepoURL(s.Kubernetes.RepoURL))
 	}
 	check("quality.coverage", ValidateCoverage(s.Quality.Tier, s.Quality.Coverage))
 	if s.Tower.Mode == TowerConnected || s.Tower.URL != "" {

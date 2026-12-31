@@ -53,7 +53,7 @@ A plugin is a directory with a `plugin-manifest.yaml`. It is installed from a lo
 
 A layer is a directory with a `layer.yaml` and a `files/` tree. It is selected by one axis value (`language: python`) or by a condition across axes (`when: {language: [python], component: [agent-service]}`).
 
-Order: base (0), language (100), component (200), framework (250), overlay (300), runtime (400), tier (500), ci (600), tower (700), model (800). A layer can set its own `order`. Equal orders sort by id, so output is deterministic.
+Order: base (0), language (100), component (200), framework (250), overlay (300), runtime (400), platform (420), delivery (440), tier (500), ci (600), tower (700), model (800). A layer can set its own `order`. Equal orders sort by id, so output is deterministic.
 
 Four rules keep the number of layers additive instead of multiplicative:
 
@@ -62,7 +62,7 @@ Four rules keep the number of layers additive instead of multiplicative:
 3. **Overlays only for real pairs.** An overlay exists only when a combination needs its own code, such as the Python plugin kernel.
 4. **Repetition is declared.** `for_each` renders one file per model interface or contract.
 
-Templates use Go `text/template` with `<% %>` delimiters, so Helm (`{{ }}`) and GitHub Actions (`${{ }}`) syntax pass through unchanged. Only files ending in `.tmpl` are rendered. An unknown variable is an error.
+Templates use Go `text/template` with `<% %>` delimiters, so Helm (`{{ }}`) and GitHub Actions (`${{ }}`) or Tekton syntax pass through unchanged. Only files ending in `.tmpl` are rendered. An unknown variable is an error.
 
 ## Languages and frameworks
 
@@ -102,7 +102,7 @@ Layers mark governance files as `managed`. Their checksums, and the full spec, a
 
 ## Tests
 
-`make cover` fails when the wizard is below 100 percent statement coverage or all packages are below 95. The wizard tests press keys and read the screen, with a fake clock. One test renders every component, language and framework that fit together, twelve times each with rotating runtimes, tiers, CI providers and tower modes, and parses every YAML and JSON file. CI then creates both complete stacks and runs their own `make verify-all`.
+`make cover` fails when the wizard is below 100 percent statement coverage or all packages are below 95. The wizard tests press keys and read the screen, with a fake clock. One test renders every component, language and framework that fit together, twelve times each with rotating runtimes, Kubernetes platforms, deliveries, tiers, CI providers and tower modes, and parses every YAML and JSON file. CI then creates both complete stacks and runs their own `make verify-all`.
 
 ## Known limits
 

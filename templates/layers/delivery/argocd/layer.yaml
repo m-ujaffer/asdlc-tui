@@ -1,0 +1,19 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: delivery/argocd
+version: 1.0.0
+title: Argo CD
+description: "GitOps: Argo CD applies what is merged, and production waits for a person"
+axis: delivery
+value: argocd
+maturity: stable
+supports:
+  runtime: [containerized-k8s, self-hosted-airgapped, hybrid]
+  component: [agent-service, mcp-server, orchestrator, api-service, web-ui]
+vars:
+  argocd: {environments: [dev, staging, prod]}
+  directories:
+    - {path: infra/argocd/, purpose: Argo CD project and one Application per environment}
+    - {path: "infra/helm/env/", purpose: Image digest and settings of each environment}
+files:
+  - {path: infra/argocd/promote.sh, mode: "0755"}

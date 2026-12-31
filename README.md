@@ -23,7 +23,7 @@ A tag such as `v0.1.0` starts the release workflow, which publishes binaries for
 asdlc-init new
 ```
 
-The wizard asks for the system model (optional), identity, component type, language, framework, runtime, quality level and Control Tower settings. It then shows every file before it writes anything. [docs/TUI.md](docs/TUI.md) lists the steps and keys.
+The wizard asks for the system model (optional), identity, component type, language, framework, runtime, Kubernetes platform and delivery, quality level and Control Tower settings. It then shows every file before it writes anything. [docs/TUI.md](docs/TUI.md) lists the steps and keys.
 
 The same without a terminal, for CI and agents:
 
@@ -42,9 +42,13 @@ cd ../fraud-agent && make setup && make verify-all
 | Language | Python, TypeScript, JavaScript, Go, Java, C#, Rust, Terraform |
 | Framework | FastAPI, LangGraph, Flask, Django, Fastify, Express, NestJS, React, Vue, Svelte, net/http, Gin, Echo, Spring Boot, Quarkus, ASP.NET Core, Blazor, Axum, Actix Web, MCP SDK |
 | Runtime | Kubernetes, managed cloud, hybrid, air-gapped |
-| CI | GitHub Actions, GitLab CI, Azure DevOps |
+| Kubernetes platform | Any Kubernetes, Red Hat OpenShift, Google GKE, Amazon EKS, Azure AKS |
+| Delivery | Helm from a pipeline, or Argo CD |
+| CI | GitHub Actions, GitLab CI, Azure DevOps, Jenkins, Tekton |
 
 Python with FastAPI, LangGraph or the MCP SDK, and TypeScript with React, are complete applications. The rest are marked `[starter]`: full governance and tooling around a small service. [The full table](docs/ARCHITECTURE.md#languages-and-frameworks) shows what fits together.
+
+[docs/KUBERNETES.md](docs/KUBERNETES.md) explains the platforms, Argo CD, Jenkins and Tekton.
 
 ## After day one
 

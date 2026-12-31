@@ -21,7 +21,7 @@ We will use the organization's template with these choices:
 | Subject | Choice |
 |---|---|
 | Language and framework | <% .Spec.Language %>, <% .Spec.Framework %> |
-| Runtime | <% .Spec.Runtime %> |
+| Runtime | <% .Spec.Runtime %><% if ne .Spec.Kubernetes.Platform "none" %>, platform <% .Spec.Kubernetes.Platform %>, delivery <% .Spec.Kubernetes.Delivery %><% end %> |
 | Strictness | <% .Spec.Quality.Tier %>, at least <% .Spec.Quality.Coverage %>% coverage |
 | CI | <% .Spec.Quality.CI %> |
 | Control Tower | <% .Spec.Tower.Mode %>, policy profile <% .Spec.Tower.PolicyProfile %> |

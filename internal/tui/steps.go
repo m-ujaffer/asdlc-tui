@@ -22,6 +22,7 @@ const (
 	stepLanguage
 	stepFramework
 	stepRuntime
+	stepKubernetes
 	stepQuality
 	stepTower
 	stepOutput
@@ -40,6 +41,7 @@ var stepTitles = map[step]string{
 	stepLanguage:       "Language",
 	stepFramework:      "Framework",
 	stepRuntime:        "Runtime",
+	stepKubernetes:     "Kubernetes",
 	stepQuality:        "Quality",
 	stepTower:          "Control Tower",
 	stepOutput:         "Output",
@@ -184,7 +186,22 @@ func (w *Wizard) groups(s step) []*huh.Group {
 		}
 		return one(choose("Framework", "", &a.spec.Framework, options(opts)))
 	case stepRuntime:
-		return one(w.axis(spec.AxisRuntime, "Where will it run?", &a.spec.Runtime))
+		// The Kubernetes answers depend on this one, so they do not limit it.
+		selection := a.spec.Selection()
+		selection[spec.AxisPlatform], selection[spec.AxisDelivery] = "", ""
+		return one(choose("Where will it run?", "", &a.spec.Runtime, options(w.backend.Catalog().Compatible(spec.AxisRuntime, selection))))
+	case stepKubernetes:
+		k := &a.spec.Kubernetes
+		return []*huh.Group{
+			huh.NewGroup(
+				choose("Which Kubernetes platform?", "The Helm chart is the same. The platform sets its values", &k.Platform, options(w.cluster(spec.AxisPlatform))),
+				choose("How is it deployed?", "", &k.Delivery, options(w.cluster(spec.AxisDelivery))),
+			),
+			huh.NewGroup(
+				huh.NewInput().Title("Git address of this repository").Description("Argo CD reads the chart from it").
+					Placeholder("https://git.example.com/team/app.git").Value(&k.RepoURL).Validate(spec.ValidateRepoURL),
+			).WithHideFunc(func() bool { return k.Delivery != spec.DeliveryArgoCD }),
+		}
 	case stepQuality:
 		q := &a.spec.Quality
 		return one(
@@ -269,6 +286,13 @@ func (w *Wizard) frameworks() []layer.Option {
 	})
 }
 
+// cluster offers the Kubernetes choices for the component and runtime.
+func (w *Wizard) cluster(axis string) []layer.Option {
+	return w.backend.Catalog().Compatible(axis, map[string]string{
+		spec.AxisComponent: w.a.spec.Component, spec.AxisRuntime: w.a.spec.Runtime,
+	})
+}
+
 func (w *Wizard) towerStatus() string {
 	switch {
 	case w.probeErr != nil:
@@ -290,6 +314,11 @@ func (w *Wizard) skipped(s step) bool {
 			w.a.spec.Framework = opts[0].Value
 		}
 		return len(opts) == 1
+	case stepKubernetes:
+		if o := w.cluster(spec.AxisPlatform); len(o) == 1 && o[0].Value == layer.None {
+			w.a.spec.Kubernetes = spec.Kubernetes{Platform: layer.None, Delivery: layer.None}
+			return true
+		}
 	}
 	return false
 }

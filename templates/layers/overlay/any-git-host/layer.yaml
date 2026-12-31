@@ -1,0 +1,11 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: overlay/any-git-host
+version: 1.0.0
+title: Files for any Git host
+description: CODEOWNERS and templates for CI systems that work with several Git hosts
+axis: overlay
+maturity: stable
+when:
+  ci: [jenkins, tekton]
+managed: [docs/pull_request_template.md, "docs/issue_templates/**"]

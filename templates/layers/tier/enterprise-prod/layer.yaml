@@ -18,5 +18,11 @@ vars:
   install_tools:
     - |-
       # Semgrep is a Python program. uv keeps it apart from the project.
-      command -v uv >/dev/null 2>&1 || python3 -m pip install --user --break-system-packages uv
+      if ! command -v uv >/dev/null 2>&1; then
+        file="uv-$(uname -m | sed s/arm64/aarch64/)-unknown-linux-musl"
+        fetch "https://github.com/astral-sh/uv/releases/download/0.11.32" "$file.tar.gz" "$file.tar.gz.sha256"
+        tar -xzf "$file.tar.gz"
+        $sudo install -m 0755 "$file/uv" "$target/uv"
+        PATH="$target:$PATH"
+      fi
       uv tool install --quiet semgrep==1.190.0

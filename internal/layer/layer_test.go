@@ -126,10 +126,10 @@ func TestCatalog(t *testing.T) {
 	if got := c.DefaultFramework("api", "python"); got != "fast" {
 		t.Errorf("got %s", got)
 	}
-	if got := c.DefaultFramework("api", "go"); got != NoFramework {
+	if got := c.DefaultFramework("api", "go"); got != None {
 		t.Errorf("got %s", got)
 	}
-	if got := excludeOnly(t).DefaultFramework("lib", "python"); got != NoFramework {
+	if got := excludeOnly(t).DefaultFramework("lib", "python"); got != None {
 		t.Errorf("got %s", got)
 	}
 	if got := c.Maturity("api", "python", "fast"); got != Baseline {

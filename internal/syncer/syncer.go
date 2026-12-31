@@ -145,9 +145,9 @@ func localBinding(dir string) (*model.Binding, error) {
 }
 
 // governable are the only places a Control Tower bundle may write to.
-var governable = []string{".claude/", ".github/", ".gitlab/", "scripts/hooks/"}
+var governable = []string{".claude/", ".github/", ".gitlab/", ".tekton/", "scripts/hooks/"}
 
-var governableFiles = []string{"SECURITY.md", "lefthook.yml", ".editorconfig", ".gitleaks.toml", "CODEOWNERS"}
+var governableFiles = []string{"SECURITY.md", "lefthook.yml", ".editorconfig", ".gitleaks.toml", "CODEOWNERS", "Jenkinsfile"}
 
 func canGovern(p string) bool {
 	return slices.Contains(governableFiles, p) || slices.ContainsFunc(governable, func(g string) bool { return strings.HasPrefix(p, g) })

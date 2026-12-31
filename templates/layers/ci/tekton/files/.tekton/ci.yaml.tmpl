@@ -1,0 +1,122 @@
+# Pipelines as Code starts this run for each pull request to main, and after
+# each merge. It fills in the double braces.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: <% .Name %>-ci-
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[pull_request, push]"
+    pipelinesascode.tekton.dev/on-target-branch: "[main]"
+    pipelinesascode.tekton.dev/max-keep-runs: "10"
+spec:
+  timeouts: { pipeline: 1h }
+  params:
+    - { name: repo_url, value: "{{ repo_url }}" }
+    - { name: revision, value: "{{ revision }}" }
+    - { name: target_branch, value: "{{ target_branch }}" }
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 5Gi } }
+    - name: git-credentials
+      secret: { secretName: "{{ git_auth_secret }}" }
+  pipelineSpec:
+    params:
+      - { name: repo_url, type: string }
+      - { name: revision, type: string }
+      - { name: target_branch, type: string }
+    workspaces: [{ name: source }, { name: git-credentials }]
+    tasks:
+      - name: verify
+        params:
+          - { name: repo_url, value: $(params.repo_url) }
+          - { name: revision, value: $(params.revision) }
+          - { name: target_branch, value: $(params.target_branch) }
+        workspaces: [{ name: source }, { name: git-credentials }]
+        taskSpec:
+          params:
+            - { name: repo_url, type: string }
+            - { name: revision, type: string }
+            - { name: target_branch, type: string }
+          workspaces:
+            - { name: source }
+            # Only the clone step sees the credentials.
+            - { name: git-credentials }
+          steps:
+            - name: clone
+              image: <% .V.ci.image %>
+              workspaces: [{ name: git-credentials }]
+              env:
+                - { name: REPO_URL, value: $(params.repo_url) }
+                - { name: REVISION, value: $(params.revision) }
+              script: |
+                #!/bin/sh
+                set -eu
+                export HOME=/tmp/git
+                mkdir -p "$HOME"
+                cp "$(workspaces.git-credentials.path)/.gitconfig" "$(workspaces.git-credentials.path)/.git-credentials" "$HOME"
+                git clone --quiet "$REPO_URL" "$(workspaces.source.path)/repo"
+                cd "$(workspaces.source.path)/repo"
+                git fetch --quiet origin "$REVISION"
+                git checkout --quiet "$REVISION"
+            - name: verify
+              image: <% .V.ci.image %>
+              workingDir: $(workspaces.source.path)/repo
+              computeResources: { requests: { cpu: 500m, memory: 1Gi } }
+              env:
+                - { name: REVISION, value: $(params.revision) }
+                - { name: TARGET_BRANCH, value: $(params.target_branch) }
+              script: |
+                #!/bin/sh
+                set -eu
+                git config --global --add safe.directory "$PWD"
+<%- range .V.ci.setup %>
+                <% . %>
+<%- end %>
+                mkdir -p "$HOME/.local/bin"
+                export PATH="$HOME/.local/bin:$PATH"
+                TOOLS_DIR="$HOME/.local/bin" sh .devcontainer/install-tools.sh
+                make setup
+                make verify-all
+                make audit-deps
+                gitleaks git --redact --no-banner .
+                for commit in $(git rev-list --no-merges "origin/${TARGET_BRANCH#refs/heads/}..$REVISION"); do
+                  git log -1 --format=%B "$commit" > /tmp/message
+                  scripts/hooks/commit_msg.sh /tmp/message
+                done
+<%- if eq .Spec.Quality.Tier "enterprise-prod" %>
+      - name: supply-chain
+        runAfter: [verify]
+        workspaces: [{ name: source }]
+        taskSpec:
+          workspaces: [{ name: source }]
+          steps:
+<%- if .V.container %>
+            - name: build
+              image: quay.io/buildah/stable:v1.46.1
+              workingDir: $(workspaces.source.path)/repo
+              securityContext: { runAsUser: 0, capabilities: { add: [SETFCAP] } }
+              script: |
+                #!/bin/sh
+                set -eu
+                buildah --storage-driver vfs build --isolation chroot --tag <% .Name %>:ci .
+                buildah --storage-driver vfs push <% .Name %>:ci docker-archive:../image.tar
+            - name: scan
+              image: aquasec/trivy:0.77.0
+              workingDir: $(workspaces.source.path)
+              script: |
+                #!/bin/sh
+                set -eu
+                trivy image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+                trivy image --input image.tar --format spdx-json --output sbom.spdx.json
+<%- else %>
+            - name: sbom
+              image: aquasec/trivy:0.77.0
+              workingDir: $(workspaces.source.path)
+              script: |
+                #!/bin/sh
+                trivy fs --format spdx-json --output sbom.spdx.json repo
+<%- end %>
+<%- end %>

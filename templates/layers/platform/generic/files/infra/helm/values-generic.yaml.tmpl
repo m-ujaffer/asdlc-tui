@@ -1,0 +1,6 @@
+# Settings for a plain Kubernetes cluster:
+#   helm upgrade --install <% .Name %> infra/helm -f infra/helm/values-generic.yaml
+# To expose the service, name the Gateway that the platform team runs.
+expose:
+  enabled: false
+  gateway: { name: "", namespace: "" }

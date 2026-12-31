@@ -77,6 +77,24 @@ func TestFieldValidators(t *testing.T) {
 	}
 }
 
+func TestValidateRepoURL(t *testing.T) {
+	for _, v := range []string{"https://git.example.com/team/app.git", "ssh://git@git.example.com/team/app.git", "git@git.example.com:team/app.git"} {
+		if err := ValidateRepoURL(v); err != nil {
+			t.Errorf("%s: %v", v, err)
+		}
+	}
+	for _, v := range []string{"", "app", "http://git.example.com/team/app.git", "https://git.example.com/", "https://token@git.example.com/a/b", "ssh://u:p@git.example.com/a/b", "https://[bad"} {
+		if ValidateRepoURL(v) == nil {
+			t.Errorf("%q was accepted", v)
+		}
+	}
+	s := valid()
+	s.Kubernetes.Delivery = DeliveryArgoCD
+	if err := s.Validate(catalog{}); err == nil || !strings.Contains(err.Error(), "kubernetes.repo_url") {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestValidateCoverage(t *testing.T) {
 	for _, c := range []struct {
 		tier  string

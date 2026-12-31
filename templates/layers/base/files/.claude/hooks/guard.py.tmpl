@@ -21,7 +21,7 @@ AUTONOMY = <% json .Spec.Tower.Autonomy %>
 SECRET_FILE = re.compile(r"(^|/)(\.env(\.(?!example$)[^/]+)?|[^/]+\.(pem|key|tfstate|tfstate\.[^/]+))$")
 SECRET_DIR = re.compile(r"(^|/)secrets(/|$)")
 GOVERNED = re.compile(
-    r"^(\.claude/|scripts/hooks/|lefthook\.yml$|\.asdlc-manifest\.yaml$|\.github/workflows/|\.gitlab-ci\.yml$|azure-pipelines\.yml$)"
+    r"^(\.claude/|scripts/hooks/|lefthook\.yml$|\.asdlc-manifest\.yaml$|\.github/workflows/|\.gitlab-ci\.yml$|azure-pipelines\.yml$|Jenkinsfile$|\.tekton/)"
 )
 PRODUCTION = re.compile(r"^infra/(.*/)?prod(uction)?(/|\.)")
 
@@ -37,7 +37,7 @@ COMMANDS = [
     ("destructive", re.compile(r"\bgit\s+(reset\s+--hard|clean\s+-\S*f)"), "This would discard uncommitted work"),
     ("remote-code", re.compile(r"\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b"), "Do not run downloaded scripts"),
     ("production", re.compile(START + r"(terraform|tofu)\s+([^;&|]*\s)?(apply|destroy|import|state)\b"), "Infrastructure changes run in the pipeline"),
-    ("production", re.compile(START + r"(kubectl|helm)\b[^;&|]*\b(prod|production)\b"), "Production changes run in the pipeline"),
+    ("production", re.compile(START + r"(kubectl|oc|helm|argocd)\b[^;&|]*\b(prod|production)\b"), "Production changes run in the pipeline"),
     ("secrets", re.compile(r"(^|[\s\"'=/<@])(\.env(?!\.example)(\.\w+)?|secrets/\S*|\S+\.(pem|tfstate))($|[\s\"';|&)>])"), "Secret and state files are off limits"),
 ]
 FILE_FIELDS = ("file_path", "notebook_path", "path")

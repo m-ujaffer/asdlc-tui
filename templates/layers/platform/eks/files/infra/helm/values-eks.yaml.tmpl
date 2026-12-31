@@ -1,0 +1,15 @@
+# Settings for EKS:
+#   helm upgrade --install <% .Name %> infra/helm -f infra/helm/values-eks.yaml
+# ECR: ACCOUNT.dkr.ecr.REGION.amazonaws.com/<% .Name %>
+expose:
+  enabled: false
+  # A Gateway of the AWS Load Balancer Controller, controller gateway.k8s.aws/alb.
+  gateway: { name: "", namespace: "" }
+  healthCheck: eks
+# EKS Pod Identity. Create an association for service account <% .Name %>.
+# Fargate has no Pod Identity. Use IRSA there, with this annotation:
+#   serviceAccountAnnotations: { eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT:role/ROLE }
+cloudIdentity:
+  enabled: false
+  endpoints:
+    - { cidr: 169.254.170.23/32, port: 80 }

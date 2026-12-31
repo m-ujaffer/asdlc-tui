@@ -32,6 +32,7 @@ vars:
         with:
           global-json-file: global.json
     image: mcr.microsoft.com/dotnet/sdk:10.0
+    setup: ["apt-get update -qq && apt-get install -y -qq --no-install-recommends make python3 >/dev/null"]
   directories:
     - {path: src/, purpose: The code}
     - {path: tests/, purpose: "Unit and requirement tests"}

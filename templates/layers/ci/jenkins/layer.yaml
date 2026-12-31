@@ -1,0 +1,10 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: ci/jenkins
+version: 1.0.0
+title: Jenkins
+description: "Jenkinsfile for a multibranch pipeline, with Docker or OpenShift pod agents"
+axis: ci
+value: jenkins
+maturity: stable
+managed: [Jenkinsfile]

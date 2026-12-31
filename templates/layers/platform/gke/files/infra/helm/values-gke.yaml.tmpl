@@ -1,0 +1,16 @@
+# Settings for GKE Standard and Autopilot:
+#   helm upgrade --install <% .Name %> infra/helm -f infra/helm/values-gke.yaml
+# Artifact Registry: REGION-docker.pkg.dev/PROJECT/REPOSITORY/<% .Name %>
+expose:
+  enabled: false
+  # A Gateway of a class such as gke-l7-regional-external-managed.
+  gateway: { name: "", namespace: "" }
+  healthCheck: gke
+# Workload Identity Federation. Give the IAM roles to this principal:
+#   principal://iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/PROJECT.svc.id.goog/subject/ns/NAMESPACE/sa/<% .Name %>
+cloudIdentity:
+  enabled: false
+  endpoints:
+    - { cidr: 169.254.169.252/32, port: 988 }
+    # Clusters with Dataplane V2, which includes Autopilot.
+    - { cidr: 169.254.169.254/32, port: 80 }

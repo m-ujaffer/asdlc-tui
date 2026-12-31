@@ -43,6 +43,7 @@ const (
 
 var axisOrder = map[string]int{
 	axisBase: 0, spec.AxisLanguage: 100, spec.AxisComponent: 200, spec.AxisFramework: 250, axisOverlay: 300, spec.AxisRuntime: 400,
+	spec.AxisPlatform: 420, spec.AxisDelivery: 440,
 	spec.AxisTier: 500, spec.AxisCI: 600, spec.AxisTower: 700, axisModel: 800,
 }
 
@@ -295,8 +296,8 @@ func (c *Catalog) Supports(selection map[string]string) error {
 	return nil
 }
 
-// NoFramework is the framework value for plain language projects.
-const NoFramework = "none"
+// None is the value for "not used" on the framework, platform and delivery axes.
+const None = "none"
 
 // Compatible returns the options on an axis that fit the rest of a selection.
 // Axes that are still empty in the selection are not checked.
@@ -332,15 +333,33 @@ func (c *Catalog) compatible(selection map[string]string) bool {
 	return true
 }
 
-// DefaultFramework picks a framework for a component and language: a
-// recommended one if it fits, then any other, then none.
-func (c *Catalog) DefaultFramework(component, language string) string {
-	for _, o := range c.Compatible(spec.AxisFramework, map[string]string{spec.AxisComponent: component, spec.AxisLanguage: language}) {
-		if o.Value != NoFramework {
+// Default picks a value on an axis for the rest of a selection: a recommended
+// one if it fits, then any other, then none.
+func (c *Catalog) Default(axis string, selection map[string]string) string {
+	for _, o := range c.Compatible(axis, selection) {
+		if o.Value != None {
 			return o.Value
 		}
 	}
-	return NoFramework
+	return None
+}
+
+// DefaultFramework picks a framework for a component and language.
+func (c *Catalog) DefaultFramework(component, language string) string {
+	return c.Default(spec.AxisFramework, map[string]string{spec.AxisComponent: component, spec.AxisLanguage: language})
+}
+
+// Complete fills the choices that a spec may leave out.
+func (c *Catalog) Complete(s *spec.Spec) {
+	if s.Framework == "" {
+		s.Framework = c.DefaultFramework(s.Component, s.Language)
+	}
+	if s.Kubernetes.Platform == "" {
+		s.Kubernetes.Platform = c.Default(spec.AxisPlatform, s.Selection())
+	}
+	if s.Kubernetes.Delivery == "" {
+		s.Kubernetes.Delivery = c.Default(spec.AxisDelivery, s.Selection())
+	}
 }
 
 // Maturity says whether a stack is a complete application. It is stable when

@@ -1,0 +1,15 @@
+# Tekton pipeline
+
+`ci.yaml` runs with [Pipelines as Code](https://pipelinesascode.com/), which is part of OpenShift Pipelines and installs on any cluster with Tekton. It works with GitHub, GitLab, Bitbucket and Forgejo.
+
+Set it up once, in the namespace where the runs should happen:
+
+```sh
+tkn pac create repository
+```
+
+Then require its check on `main` in the branch protection rules.
+<%- if and .V.container (eq .Spec.Quality.Tier "enterprise-prod") %>
+
+The image build runs in a pod as root with the `SETFCAP` capability, without a Docker daemon. On OpenShift, the `pipeline` service account may already do that. Elsewhere, the namespace needs the `baseline` Pod Security level, not `restricted`.
+<%- end %>

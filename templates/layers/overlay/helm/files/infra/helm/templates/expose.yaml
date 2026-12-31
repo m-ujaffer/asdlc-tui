@@ -1,0 +1,62 @@
+{{- with .Values.expose }}
+{{- if .enabled }}
+{{- if eq .kind "Route" }}
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ $.Release.Name }}
+  labels: {{- include "app.labels" $ | nindent 4 }}
+spec:
+  host: {{ .host }}
+  to: { kind: Service, name: {{ $.Release.Name }}, weight: 100 }
+  port: { targetPort: http }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+{{- else if eq .kind "HTTPRoute" }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $.Release.Name }}
+  labels: {{- include "app.labels" $ | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ required "expose.gateway.name is needed for an HTTPRoute" .gateway.name }}
+      {{- with .gateway.namespace }}
+      namespace: {{ . }}
+      {{- end }}
+  hostnames: [{{ .host | quote }}]
+  rules:
+    - backendRefs:
+        - { name: {{ $.Release.Name }}, port: 80 }
+{{- else }}
+{{- fail "expose.kind must be HTTPRoute or Route" }}
+{{- end }}
+{{- if eq .healthCheck "gke" }}
+---
+# The GKE load balancer does not read the readiness probe.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: {{ $.Release.Name }}
+  labels: {{- include "app.labels" $ | nindent 4 }}
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: { port: {{ $.Values.port }}, requestPath: /health/ready }
+  targetRef: { group: "", kind: Service, name: {{ $.Release.Name }} }
+{{- else if eq .healthCheck "eks" }}
+---
+# The load balancer sends traffic to the pods, and probes the same address.
+apiVersion: gateway.k8s.aws/v1beta1
+kind: TargetGroupConfiguration
+metadata:
+  name: {{ $.Release.Name }}
+  labels: {{- include "app.labels" $ | nindent 4 }}
+spec:
+  targetReference: { name: {{ $.Release.Name }} }
+  defaultConfiguration:
+    targetType: ip
+    healthCheckConfig: { healthCheckPath: /health/ready }
+{{- end }}
+{{- end }}
+{{- end }}

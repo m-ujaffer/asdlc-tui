@@ -3,6 +3,8 @@ image:
   # Deploy by digest. The pipeline sets it.
   digest: ""
   tag: "0.1.0"
+# Names of existing registry secrets: [{ name: registry }]
+imagePullSecrets: []
 replicas: <% if eq .Spec.Quality.Tier "poc" %>1<% else %>2<% end %>
 port: <% .V.port %>
 resources:
@@ -14,6 +16,27 @@ env:
   CONTROL_TOWER_URL: <% json .Spec.Tower.URL %>
 # Name of an existing Secret whose keys become environment variables.
 existingSecret: ""
+# User and group of the container. A null value lets the cluster choose.
+podSecurityContext:
+  runAsUser: 65532
+  runAsGroup: 65532
+# Access from outside the cluster.
+expose:
+  enabled: false
+  # HTTPRoute for the Gateway API, or Route for OpenShift.
+  kind: HTTPRoute
+  host: <% .Name %>.example.com
+  # The shared Gateway that the platform team runs. HTTPRoute needs it.
+  gateway: { name: "", namespace: "" }
+  # Tells a cloud load balancer to probe /health/ready: gke, eks or empty.
+  healthCheck: ""
+# Lets the pod get short-lived cloud credentials, without stored keys.
+cloudIdentity:
+  enabled: false
+  serviceAccountAnnotations: {}
+  podLabels: {}
+  # Addresses that hand out the credentials: [{ cidr: 192.0.2.1/32, port: 80 }]
+  endpoints: []
 networkPolicy:
   enabled: true
   # Destinations outside the cluster. Empty means none.

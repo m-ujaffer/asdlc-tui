@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Component | `<% .Spec.Component %>` in the `<% .Spec.Repo.Domain %>` domain |
-| Stack | <% .Spec.Language %>, framework `<% .Spec.Framework %>`, runs on `<% .Spec.Runtime %>` |
+| Stack | <% .Spec.Language %>, framework `<% .Spec.Framework %>`, runs on `<% .Spec.Runtime %>`<% if ne .Spec.Kubernetes.Platform "none" %>, platform `<% .Spec.Kubernetes.Platform %>`, delivery `<% .Spec.Kubernetes.Delivery %>`<% end %> |
 | Owners | squad `<% .Spec.Repo.OwnerSquad %>`, architect <% .Spec.Repo.Architect %> |
 | Tier | `<% .Spec.Quality.Tier %>`, at least <% .Spec.Quality.Coverage %>% test coverage |
 | Agent autonomy | `<% .Spec.Tower.Autonomy %>` |

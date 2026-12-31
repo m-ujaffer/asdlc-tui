@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: platform/gke
+version: 1.0.0
+title: Google GKE
+description: "Gateway API, load balancer health check and Workload Identity"
+axis: platform
+value: gke
+maturity: stable
+supports:
+  runtime: [containerized-k8s, hybrid]
+  component: [agent-service, mcp-server, orchestrator, api-service, web-ui]

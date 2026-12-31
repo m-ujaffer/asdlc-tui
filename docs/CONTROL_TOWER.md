@@ -59,7 +59,7 @@ X-Policy-Version: 1.4.0
 X-Content-SHA256: <hex digest of the body>
 ```
 
-`asdlc-init` needs: regular files only, at their path in the repository, and only under `.claude/`, `.github/`, `.gitlab/` and `scripts/hooks/`, or one of `SECURITY.md`, `lefthook.yml`, `.editorconfig`, `.gitleaks.toml` and `CODEOWNERS`. A wrong digest or any other path is refused.
+`asdlc-init` needs: regular files only, at their path in the repository, and only under `.claude/`, `.github/`, `.gitlab/`, `.tekton/` and `scripts/hooks/`, or one of `SECURITY.md`, `lefthook.yml`, `.editorconfig`, `.gitleaks.toml`, `CODEOWNERS` and `Jenkinsfile`. A wrong digest or any other path is refused.
 
 ### 3. Login for machines
 

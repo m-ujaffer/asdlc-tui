@@ -1,0 +1,14 @@
+# Settings for AKS:
+#   helm upgrade --install <% .Name %> infra/helm -f infra/helm/values-aks.yaml
+# Container Registry: REGISTRY.azurecr.io/<% .Name %>
+expose:
+  enabled: false
+  # A Gateway of the application routing add-on has the class approuting-istio.
+  gateway: { name: "", namespace: "" }
+# Entra Workload ID. Create a federated credential for service account
+# <% .Name %>, and set the client id. The pod also has to reach
+# login.microsoftonline.com, so add its addresses to networkPolicy.egressCIDRs.
+cloudIdentity:
+  enabled: false
+  serviceAccountAnnotations: { azure.workload.identity/client-id: "" }
+  podLabels: { azure.workload.identity/use: "true" }

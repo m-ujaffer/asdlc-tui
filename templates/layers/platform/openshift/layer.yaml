@@ -1,0 +1,12 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: platform/openshift
+version: 1.0.0
+title: Red Hat OpenShift
+description: "Route and arbitrary user ids, also for ROSA and ARO"
+axis: platform
+value: openshift
+maturity: stable
+supports:
+  runtime: [containerized-k8s, self-hosted-airgapped, hybrid]
+  component: [agent-service, mcp-server, orchestrator, api-service, web-ui]

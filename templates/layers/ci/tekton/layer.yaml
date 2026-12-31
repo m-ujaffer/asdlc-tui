@@ -1,0 +1,10 @@
+api_version: asdlc.dev/v1
+kind: Layer
+id: ci/tekton
+version: 1.0.0
+title: Tekton
+description: "Pipelines as Code, also as OpenShift Pipelines"
+axis: ci
+value: tekton
+maturity: stable
+managed: [".tekton/**"]

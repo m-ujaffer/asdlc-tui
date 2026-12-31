@@ -1,0 +1,30 @@
+# Limits what Argo CD may deploy for this component, and where.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: <% .Name %>
+spec:
+  description: <% json .Spec.Repo.Description %>
+  sourceRepos: [<% json .Spec.Kubernetes.RepoURL %>]
+  destinations:
+<%- range $env := .V.argocd.environments %>
+    - { server: "https://kubernetes.default.svc", namespace: <% $.Name %>-<% $env %> }
+<%- end %>
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+  namespaceResourceWhitelist:
+    - { group: "", kind: Service }
+    - { group: "", kind: ServiceAccount }
+    - { group: apps, kind: Deployment }
+    - { group: policy, kind: PodDisruptionBudget }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+<%- if eq .Spec.Kubernetes.Platform "openshift" %>
+    - { group: route.openshift.io, kind: Route }
+<%- else %>
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute }
+<%- end %>
+<%- if eq .Spec.Kubernetes.Platform "gke" %>
+    - { group: networking.gke.io, kind: HealthCheckPolicy }
+<%- else if eq .Spec.Kubernetes.Platform "eks" %>
+    - { group: gateway.k8s.aws, kind: TargetGroupConfiguration }
+<%- end %>

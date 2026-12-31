@@ -1,0 +1,8 @@
+# staging. infra/argocd/promote.sh sets the digest.
+image:
+  digest: ""
+<%- if ne .Spec.Quality.Tier "poc" %>
+replicas: 2
+<%- end %>
+env:
+  DEPLOYMENT_ENVIRONMENT: staging
