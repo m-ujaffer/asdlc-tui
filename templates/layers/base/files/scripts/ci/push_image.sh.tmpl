@@ -1,0 +1,53 @@
+#!/bin/sh
+# Pushes the image that CI built and scanned, and prints its digest. CI runs
+# this after a merge to main. It works with any registry.
+#
+# Usage: scripts/ci/push_image.sh docker  <local image>              <commit>
+#        scripts/ci/push_image.sh buildah docker-archive:<image tar> <commit>
+#
+# REGISTRY_USERNAME and REGISTRY_PASSWORD come from the secrets of the CI
+# system. Leave both empty if an earlier step has already logged in, for example
+# with a short-lived cloud token.
+set -eu
+
+tool=$1
+image=$2
+commit=$3
+target=<% .Spec.Registry %>/<% .Name %>
+registry=${target%%/*}
+username=${REGISTRY_USERNAME:-}
+# Azure DevOps passes the text $(NAME) for a variable that is not set.
+case "$username" in '$('*) username= ;; esac
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+
+case "$tool" in
+docker)
+	if [ -n "$username" ]; then
+		export DOCKER_CONFIG="$work"
+		printf '%s' "${REGISTRY_PASSWORD:-}" | docker login --username "$username" --password-stdin "$registry" >/dev/null
+	fi
+	docker tag "$image" "$target:$commit"
+	docker push --quiet "$target:$commit" >/dev/null
+	digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$target:$commit" | sed -n "s#^$target@##p" | head -n 1)
+	;;
+buildah)
+	if [ -n "$username" ]; then
+		export REGISTRY_AUTH_FILE="$work/auth.json"
+		printf '%s' "${REGISTRY_PASSWORD:-}" | buildah login --username "$username" --password-stdin "$registry" >/dev/null
+	fi
+	id=$(buildah --storage-driver vfs pull --quiet "$image")
+	buildah --storage-driver vfs push --quiet --digestfile "$work/digest" "$id" "docker://$target:$commit"
+	digest=$(cat "$work/digest")
+	;;
+*)
+	echo "The first argument must be docker or buildah" >&2
+	exit 1
+	;;
+esac
+
+echo "Pushed $target:$commit"
+echo "Digest $digest"
+<%- if eq .Spec.Kubernetes.Delivery "argocd" %>
+echo "To deploy it: infra/argocd/promote.sh dev $digest"
+<%- end %>

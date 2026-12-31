@@ -1,13 +1,16 @@
-<%- $pod := eq .Spec.Kubernetes.Platform "openshift" -%>
+<%- $pod := eq .Spec.Kubernetes.Platform "openshift" %><%- $ent := eq .Spec.Quality.Tier "enterprise-prod" %><%- $push := and .V.container (ne .Spec.Registry "") -%>
 // Runs as a multibranch pipeline.
 <%- if $pod %>
 // Needs the Kubernetes plugin. The pods run as service account jenkins.
-<%- if or .V.ci.setup (and .V.container (eq .Spec.Quality.Tier "enterprise-prod")) %>
+<%- if or .V.ci.setup (and .V.container (or $ent $push)) %>
 // Some containers run as root, so that service account needs an SCC such as
 // pipelines-scc from OpenShift Pipelines.
 <%- end %>
 <%- else %>
 // Needs the Docker Pipeline plugin, and an agent with Docker.
+<%- end %>
+<%- if $push %>
+// Store the registry login as the username and password credential container-registry.
 <%- end %>
 pipeline {
     agent none
@@ -80,12 +83,12 @@ pipeline {
             }
 <%- end %>
         }
-<%- if eq .Spec.Quality.Tier "enterprise-prod" %>
+<%- if or $ent $push %>
         stage('Supply chain') {
 <%- if $pod %>
             agent {
                 kubernetes {
-                    defaultContainer 'trivy'
+                    defaultContainer '<% if $ent %>trivy<% else %>buildah<% end %>'
                     yaml """
                         apiVersion: v1
                         kind: Pod
@@ -98,11 +101,13 @@ pipeline {
                               command: [sleep, infinity]
                               securityContext: { runAsUser: 0, capabilities: { add: [SETFCAP] } }
 <%- end %>
+<%- if $ent %>
                             - name: trivy
                               image: aquasec/trivy:0.77.0
                               command: [sleep, infinity]
                               env:
                                 - { name: HOME, value: /tmp }
+<%- end %>
                     """.stripIndent()
                 }
             }
@@ -115,14 +120,29 @@ pipeline {
                         chmod a+r image.tar
                     '''
                 }
+<%- if $ent %>
                 sh '''
                     trivy image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
                     trivy image --input image.tar --format spdx-json --output sbom.spdx.json
                 '''
+<%- end %>
+<%- if $push %>
+                container('buildah') {
+                    script {
+                        if (env.BRANCH_NAME == 'main') {
+                            withCredentials([usernamePassword(credentialsId: 'container-registry', usernameVariable: 'REGISTRY_USERNAME', passwordVariable: 'REGISTRY_PASSWORD')]) {
+                                sh 'scripts/ci/push_image.sh buildah docker-archive:image.tar "$GIT_COMMIT"'
+                            }
+                        }
+                    }
+                }
+<%- end %>
 <%- else %>
                 sh 'trivy fs --format spdx-json --output sbom.spdx.json .'
 <%- end %>
+<%- if $ent %>
                 archiveArtifacts 'sbom.spdx.json'
+<%- end %>
             }
 <%- else %>
             agent any
@@ -130,15 +150,28 @@ pipeline {
 <%- if .V.container %>
                 sh '''
                     docker build --tag <% .Name %>:ci .
+<%- if $ent %>
                     docker save <% .Name %>:ci --output image.tar
                     docker run --rm --user "$(id -u)" --env HOME=/tmp --volume "$PWD:/work" --workdir /work aquasec/trivy:0.77.0 image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
                     docker run --rm --user "$(id -u)" --env HOME=/tmp --volume "$PWD:/work" --workdir /work aquasec/trivy:0.77.0 image --input image.tar --format spdx-json --output sbom.spdx.json
                     rm image.tar
+<%- end %>
                 '''
+<%- if $push %>
+                script {
+                    if (env.BRANCH_NAME == 'main') {
+                        withCredentials([usernamePassword(credentialsId: 'container-registry', usernameVariable: 'REGISTRY_USERNAME', passwordVariable: 'REGISTRY_PASSWORD')]) {
+                            sh 'scripts/ci/push_image.sh docker <% .Name %>:ci "$GIT_COMMIT"'
+                        }
+                    }
+                }
+<%- end %>
 <%- else %>
                 sh 'docker run --rm --user "$(id -u)" --env HOME=/tmp --volume "$PWD:/work" --workdir /work aquasec/trivy:0.77.0 fs --format spdx-json --output sbom.spdx.json .'
 <%- end %>
+<%- if $ent %>
                 archiveArtifacts 'sbom.spdx.json'
+<%- end %>
             }
 <%- end %>
         }

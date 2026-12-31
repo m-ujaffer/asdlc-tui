@@ -11,11 +11,12 @@
 | 5 | Framework | Framework for that language and type, recommended one first | Skipped when there is only one |
 | 6 | Runtime | Kubernetes, managed cloud, hybrid or air-gapped | |
 | 7 | Kubernetes | Platform, delivery, and the Git address for Argo CD | Skipped without Kubernetes, and for libraries and infrastructure modules. An air-gapped site is offered no managed cluster |
-| 8 | Quality | Tier, coverage, CI provider, OpenTelemetry | `enterprise-prod` needs at least 80 percent |
-| 9 | Control Tower | Mode, URL, accountable owner, environment, governance tier, policy profile, autonomy | URL and owner only for `connected` |
-| 10 | Output | Directory, Git, registration | Registration only for `connected`. It shows whether the tower answers |
-| 11 | Preview | File tree and file contents. Nothing is written yet | `enter` writes, `esc` goes back |
-| 12 | Result | What was written, warnings and next commands | |
+| 8 | Container registry | Host and path. Empty builds the image without pushing it | Skipped for components without a container, such as libraries |
+| 9 | Quality | Tier, coverage, CI provider, OpenTelemetry | `enterprise-prod` needs at least 80 percent |
+| 10 | Control Tower | Mode, URL, accountable owner, environment, governance tier, policy profile, autonomy | URL and owner only for `connected` |
+| 11 | Output | Directory, Git, registration | Registration only for `connected`. It shows whether the tower answers |
+| 12 | Preview | File tree and file contents. Nothing is written yet | `enter` writes, `esc` goes back |
+| 13 | Result | What was written, warnings and next commands | |
 
 ## Keys
 

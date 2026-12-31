@@ -1,3 +1,4 @@
+<%- $ent := eq .Spec.Quality.Tier "enterprise-prod" %><%- $push := and .V.container (ne .Spec.Registry "") -%>
 # Pipelines as Code starts this run for each pull request to main, and after
 # each merge. It fills in the double braces.
 apiVersion: tekton.dev/v1
@@ -14,6 +15,9 @@ spec:
     - { name: repo_url, value: "{{ repo_url }}" }
     - { name: revision, value: "{{ revision }}" }
     - { name: target_branch, value: "{{ target_branch }}" }
+<%- if $push %>
+    - { name: event, value: "{{ event }}" }
+<%- end %>
   workspaces:
     - name: source
       volumeClaimTemplate:
@@ -27,6 +31,9 @@ spec:
       - { name: repo_url, type: string }
       - { name: revision, type: string }
       - { name: target_branch, type: string }
+<%- if $push %>
+      - { name: event, type: string }
+<%- end %>
     workspaces: [{ name: source }, { name: git-credentials }]
     tasks:
       - name: verify
@@ -86,7 +93,7 @@ spec:
                   git log -1 --format=%B "$commit" > /tmp/message
                   scripts/hooks/commit_msg.sh /tmp/message
                 done
-<%- if eq .Spec.Quality.Tier "enterprise-prod" %>
+<%- if or $ent $push %>
       - name: supply-chain
         runAfter: [verify]
         workspaces: [{ name: source }]
@@ -103,6 +110,7 @@ spec:
                 set -eu
                 buildah --storage-driver vfs build --isolation chroot --tag <% .Name %>:ci .
                 buildah --storage-driver vfs push <% .Name %>:ci docker-archive:../image.tar
+<%- if $ent %>
             - name: scan
               image: aquasec/trivy:0.77.0
               workingDir: $(workspaces.source.path)
@@ -111,6 +119,7 @@ spec:
                 set -eu
                 trivy image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
                 trivy image --input image.tar --format spdx-json --output sbom.spdx.json
+<%- end %>
 <%- else %>
             - name: sbom
               image: aquasec/trivy:0.77.0
@@ -119,4 +128,32 @@ spec:
                 #!/bin/sh
                 trivy fs --format spdx-json --output sbom.spdx.json repo
 <%- end %>
+<%- end %>
+<%- if $push %>
+      - name: push
+        runAfter: [supply-chain]
+        # Pull requests never see the registry login.
+        when:
+          - { input: $(params.event), operator: in, values: [push] }
+        params:
+          - { name: revision, value: $(params.revision) }
+        workspaces: [{ name: source }]
+        taskSpec:
+          params:
+            - { name: revision, type: string }
+          workspaces: [{ name: source }]
+          steps:
+            - name: push
+              image: quay.io/buildah/stable:v1.46.1
+              workingDir: $(workspaces.source.path)/repo
+              securityContext: { runAsUser: 0, capabilities: { add: [SETFCAP] } }
+              env:
+                - { name: REVISION, value: $(params.revision) }
+                - name: REGISTRY_USERNAME
+                  valueFrom: { secretKeyRef: { name: container-registry, key: username } }
+                - name: REGISTRY_PASSWORD
+                  valueFrom: { secretKeyRef: { name: container-registry, key: password } }
+              script: |
+                #!/bin/sh
+                scripts/ci/push_image.sh buildah docker-archive:../image.tar "$REVISION"
 <%- end %>

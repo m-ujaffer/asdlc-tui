@@ -63,6 +63,7 @@ type Spec struct {
 	Framework    string     `yaml:"framework" json:"framework"`
 	Runtime      string     `yaml:"runtime" json:"runtime"`
 	Kubernetes   Kubernetes `yaml:"kubernetes" json:"kubernetes"`
+	Registry     string     `yaml:"registry" json:"registry"` // host and path, without the image name
 	Quality      Quality    `yaml:"quality" json:"quality"`
 	Tower        Tower      `yaml:"tower" json:"tower"`
 }
@@ -169,7 +170,9 @@ var (
 	projectRe = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,9}$`)
 	emailRe   = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 	gitSSHRe  = regexp.MustCompile(`^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._~/-]+$`)
-	ownerRe   = regexp.MustCompile(`^(@[A-Za-z0-9][A-Za-z0-9-]*(/[A-Za-z0-9._-]+)?|[^@\s]+@[^@\s]+\.[^@\s]+)$`)
+	// A first part without a dot or port would mean Docker Hub.
+	registryRe = regexp.MustCompile(`^([a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?|[a-z0-9-]+:[0-9]+)(/[a-z0-9]+([._-]+[a-z0-9]+)*)*$`)
+	ownerRe    = regexp.MustCompile(`^(@[A-Za-z0-9][A-Za-z0-9-]*(/[A-Za-z0-9._-]+)?|[^@\s]+@[^@\s]+\.[^@\s]+)$`)
 )
 
 // ValidateName checks a repository or component name.
@@ -272,6 +275,15 @@ func ValidateRepoURL(v string) error {
 	return nil
 }
 
+// ValidateRegistry checks where CI pushes the container image. Empty means that
+// CI only builds it.
+func ValidateRegistry(v string) error {
+	if v != "" && !registryRe.MatchString(v) {
+		return fmt.Errorf("use the host and path in lowercase, without https:// or a tag, such as registry.example.com/team")
+	}
+	return nil
+}
+
 // ValidateCoverage checks the coverage gate for a tier.
 func ValidateCoverage(tier string, v int) error {
 	if v < 0 || v > 100 {
@@ -328,6 +340,7 @@ func (s Spec) Validate(c Catalog) error {
 	if s.Kubernetes.Delivery == DeliveryArgoCD || s.Kubernetes.RepoURL != "" {
 		check("kubernetes.repo_url", ValidateRepoURL(s.Kubernetes.RepoURL))
 	}
+	check("registry", ValidateRegistry(s.Registry))
 	check("quality.coverage", ValidateCoverage(s.Quality.Tier, s.Quality.Coverage))
 	if s.Tower.Mode == TowerConnected || s.Tower.URL != "" {
 		check("tower.url", ValidateTowerURL(s.Tower.URL))

@@ -4,7 +4,7 @@ Argo CD reads this repository. A merge to `main` is the deployment to dev and st
 
 ## Set up once
 
-1. Set `image.repository` in `infra/helm/values.yaml`.
+<% if .Spec.Registry %>1. CI pushes to `<% .Spec.Registry %>/<% .Name %>`. If that registry is private, create a pull secret in each namespace and name it in `imagePullSecrets` in `infra/helm/values.yaml`.<% else %>1. Set `image.repository` in `infra/helm/values.yaml`.<% end %>
 2. Give Argo CD read access to <% .Spec.Kubernetes.RepoURL %>.
 <%- if eq .Spec.Kubernetes.Platform "openshift" %>
 3. A cluster administrator creates the projects, and lets your Argo CD instance manage them. Use an instance for applications, not the default one in `openshift-gitops`, which is for cluster configuration.
@@ -33,7 +33,7 @@ Argo CD reads this repository. A merge to `main` is the deployment to dev and st
 
 ## Release
 
-1. Push the image to your registry and note its digest. The generated CI pipeline builds and scans the image, and does not push it.
+<% if .Spec.Registry %>1. After a merge, CI pushes the image and prints its digest at the end of the push step.<% else %>1. Push the image to your registry and note its digest. CI builds the image but has no registry to push to.<% end %>
 2. Run `infra/argocd/promote.sh dev sha256:...`, commit, and open a pull request.
 3. Repeat for staging and prod with the same digest, so that each environment runs the same image.
 

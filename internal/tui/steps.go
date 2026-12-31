@@ -23,6 +23,7 @@ const (
 	stepFramework
 	stepRuntime
 	stepKubernetes
+	stepRegistry
 	stepQuality
 	stepTower
 	stepOutput
@@ -42,6 +43,7 @@ var stepTitles = map[step]string{
 	stepFramework:      "Framework",
 	stepRuntime:        "Runtime",
 	stepKubernetes:     "Kubernetes",
+	stepRegistry:       "Container registry",
 	stepQuality:        "Quality",
 	stepTower:          "Control Tower",
 	stepOutput:         "Output",
@@ -202,6 +204,12 @@ func (w *Wizard) groups(s step) []*huh.Group {
 					Placeholder("https://git.example.com/team/app.git").Value(&k.RepoURL).Validate(spec.ValidateRepoURL),
 			).WithHideFunc(func() bool { return k.Delivery != spec.DeliveryArgoCD }),
 		}
+	case stepRegistry:
+		return one(
+			huh.NewInput().Title("Container registry").Description("Host and path. CI adds the image name "+a.spec.Repo.Name+". Leave empty to build without pushing.").
+				Placeholder("registry.example.com/team").Value(&a.spec.Registry).Validate(spec.ValidateRegistry),
+			huh.NewNote().Title("Any registry works").Description("Oracle: ocir.REGION.oci.oraclecloud.com/NAMESPACE\nGoogle: REGION-docker.pkg.dev/PROJECT/REPOSITORY\nGitHub: ghcr.io/ORGANIZATION\n\nThe login goes into the secrets of your CI system, never into the repository."),
+		)
 	case stepQuality:
 		q := &a.spec.Quality
 		return one(
@@ -317,6 +325,11 @@ func (w *Wizard) skipped(s step) bool {
 	case stepKubernetes:
 		if o := w.cluster(spec.AxisPlatform); len(o) == 1 && o[0].Value == layer.None {
 			w.a.spec.Kubernetes = spec.Kubernetes{Platform: layer.None, Delivery: layer.None}
+			return true
+		}
+	case stepRegistry:
+		if !w.backend.Catalog().HasContainer(w.a.spec.Selection()) {
+			w.a.spec.Registry = ""
 			return true
 		}
 	}

@@ -13,6 +13,7 @@ managed:
   - .claude/rules/**
   - .claude/skills/**
   - scripts/hooks/**
+  - scripts/ci/**
   - lefthook.yml
   - .editorconfig
   - .gitleaks.toml
@@ -65,4 +66,5 @@ files:
   - {path: LICENSE, if: "<% ne .Spec.Repo.License `internal-proprietary` %>"}
   - {path: LICENSE-INTERNAL.md, if: "<% eq .Spec.Repo.License `internal-proprietary` %>"}
   - {path: "scripts/hooks/*.sh", mode: "0755"}
+  - {path: scripts/ci/push_image.sh, mode: "0755", if: "<% and .V.container (ne .Spec.Registry ``) %>"}
   - {path: "model/contracts/__item__", for_each: contracts}

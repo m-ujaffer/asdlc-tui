@@ -1,3 +1,4 @@
+<%- $ent := eq .Spec.Quality.Tier "enterprise-prod" %><%- $push := and .V.container (ne .Spec.Registry "") -%>
 trigger:
   branches: { include: [main] }
 pr:
@@ -27,7 +28,7 @@ jobs:
             gitleaks git --redact --no-banner .
           '
         displayName: Verify
-<% if eq .Spec.Quality.Tier "enterprise-prod" %>
+<% if or $ent $push %>
   - job: supply_chain
     dependsOn: verify
     steps:
@@ -35,14 +36,27 @@ jobs:
 <%- if .V.container %>
       - script: |
           docker build --tag <% .Name %>:ci .
+<%- if $ent %>
           docker save <% .Name %>:ci --output image.tar
           docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
           docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 image --input image.tar --format spdx-json --output sbom.spdx.json
-        displayName: Build, scan and list the image
+<%- end %>
+        displayName: Build<% if $ent %>, scan and list<% end %> the image
 <%- else %>
       - script: docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 fs --format spdx-json --output sbom.spdx.json .
         displayName: Create the SBOM
 <%- end %>
+<%- if $ent %>
       - publish: sbom.spdx.json
         artifact: sbom
+<%- end %>
+<%- if $push %>
+      # Set both as secret pipeline variables.
+      - script: scripts/ci/push_image.sh docker <% .Name %>:ci "$BUILD_SOURCEVERSION"
+        displayName: Push the image
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        env:
+          REGISTRY_USERNAME: $(REGISTRY_USERNAME)
+          REGISTRY_PASSWORD: $(REGISTRY_PASSWORD)
+<%- end %>
 <% end -%>

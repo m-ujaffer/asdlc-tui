@@ -9,7 +9,16 @@ tkn pac create repository
 ```
 
 Then require its check on `main` in the branch protection rules.
-<%- if and .V.container (eq .Spec.Quality.Tier "enterprise-prod") %>
+<%- $push := and .V.container (ne .Spec.Registry "") %>
+<%- if $push %>
+
+After a merge, the run pushes the image to `<% .Spec.Registry %>/<% .Name %>`. Store the registry login in the same namespace:
+
+```sh
+kubectl create secret generic container-registry --from-literal=username=... --from-literal=password=...
+```
+<%- end %>
+<%- if and .V.container (or $push (eq .Spec.Quality.Tier "enterprise-prod")) %>
 
 The image build runs in a pod as root with the `SETFCAP` capability, without a Docker daemon. On OpenShift, the `pipeline` service account may already do that. Elsewhere, the namespace needs the `baseline` Pod Security level, not `restricted`.
 <%- end %>

@@ -374,6 +374,17 @@ func (c *Catalog) Maturity(component, language, framework string) string {
 	return Stable
 }
 
+// HasContainer reports whether a selection builds a container image.
+func (c *Catalog) HasContainer(selection map[string]string) bool {
+	container := false
+	for _, l := range c.Resolve(selection) {
+		if v, ok := l.Vars["container"].(bool); ok {
+			container = v
+		}
+	}
+	return container
+}
+
 // Resolve returns the layers for a selection, in merge order.
 func (c *Catalog) Resolve(selection map[string]string) []*Layer {
 	var out []*Layer

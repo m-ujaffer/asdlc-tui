@@ -46,6 +46,9 @@ func TestEveryCombination(t *testing.T) {
 						s.Quality.Tier = pick(c, spec.AxisTier, i/4)
 						s.Quality.CI = pick(c, spec.AxisCI, i)
 						s.Tower.Mode = pick(c, spec.AxisTower, i/4)
+						if i%3 == 0 {
+							s.Registry = "registry.example.com/team"
+						}
 						s.Tower.URL, s.Repo.OwnerEmail = "https://tower.example.com", "owner@example.com"
 						s.Quality.Observability = i%2 == 0
 						s.Repo.License = spec.Licenses[i%3]
@@ -103,6 +106,7 @@ func TestEveryPlatform(t *testing.T) {
 			for _, ci := range c.Values(spec.AxisCI) {
 				s := testkit.Spec()
 				s.Component, s.Quality.CI = "api-service", ci
+				s.Registry = "registry.example.com/team"
 				s.Kubernetes = spec.Kubernetes{Platform: platform.Value, Delivery: delivery.Value, RepoURL: "https://git.example.com/team/app.git"}
 				checkRender(t, s)
 			}
@@ -153,6 +157,37 @@ func TestPlatformFiles(t *testing.T) {
 	s.Kubernetes.Platform = "gke"
 	if _, err := testkit.Engine(t).Plan(t.Context(), s, nil); err == nil || !strings.Contains(err.Error(), "does not support runtime") {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestRegistry(t *testing.T) {
+	files := map[string]string{
+		"github-actions": ".github/workflows/ci.yml", "gitlab-ci": ".gitlab-ci.yml", "azure-devops": "azure-pipelines.yml",
+		"jenkins": "Jenkinsfile", "tekton": ".tekton/ci.yaml",
+	}
+	const script = "scripts/ci/push_image.sh"
+	for ci, path := range files {
+		for _, tier := range []string{"poc", "enterprise-prod"} {
+			s := testkit.Spec()
+			s.Quality.CI, s.Quality.Tier = ci, tier
+			if got := planned(t, s); strings.Contains(got[path], script) || got[script] != "" {
+				t.Errorf("%s %s pushes without a registry", ci, tier)
+			}
+			s.Registry = "registry.example.com:5000/team"
+			got := planned(t, s)
+			if !strings.Contains(got[path], script) || !strings.Contains(got[path], "build --") ||
+				!strings.Contains(got[script], "target=registry.example.com:5000/team/demo-agent") ||
+				!strings.Contains(got["infra/helm/values.yaml"], "repository: registry.example.com:5000/team/demo-agent") {
+				t.Errorf("%s %s does not build and push:\n%s", ci, tier, got[path])
+			}
+			if strings.Contains(got[path], "trivy") != (tier == "enterprise-prod") {
+				t.Errorf("%s %s: unexpected scan", ci, tier)
+			}
+			s.Component, s.Framework = "shared-lib", ""
+			if got := planned(t, s); strings.Contains(got[path], script) || got[script] != "" {
+				t.Errorf("%s: a library has no image to push", ci)
+			}
+		}
 	}
 }
 

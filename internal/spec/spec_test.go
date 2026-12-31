@@ -95,6 +95,19 @@ func TestValidateRepoURL(t *testing.T) {
 	}
 }
 
+func TestValidateRegistry(t *testing.T) {
+	for _, v := range []string{"", "ghcr.io/acme", "localhost:5000", "registry.example.com:8443/a/b_c-d", "me-central1-docker.pkg.dev/my-project/images", "ocir.me-jeddah-1.oci.oraclecloud.com/ns"} {
+		if err := ValidateRegistry(v); err != nil {
+			t.Errorf("%s: %v", v, err)
+		}
+	}
+	for _, v := range []string{"acme", "https://ghcr.io/acme", "ghcr.io/Acme", "ghcr.io/acme:1", "ghcr.io/acme/", "ghcr.io/a$(x)", "ghcr.io/a b"} {
+		if ValidateRegistry(v) == nil {
+			t.Errorf("%q was accepted", v)
+		}
+	}
+}
+
 func TestValidateCoverage(t *testing.T) {
 	for _, c := range []struct {
 		tier  string

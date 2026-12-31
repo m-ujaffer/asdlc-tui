@@ -1,4 +1,5 @@
-stages: [verify<% if eq .Spec.Quality.Tier "enterprise-prod" %>, supply-chain<% end %>]
+<%- $ent := eq .Spec.Quality.Tier "enterprise-prod" %><%- $push := and .V.container (ne .Spec.Registry "") -%>
+stages: [verify<% if or $ent $push %>, supply-chain<% end %>]
 
 workflow:
   rules:
@@ -28,7 +29,7 @@ verify:
           scripts/hooks/commit_msg.sh /tmp/message
         done
       fi
-<% if eq .Spec.Quality.Tier "enterprise-prod" %>
+<% if or $ent $push %>
 <%- if .V.container %>
 image:
   stage: supply-chain
@@ -38,7 +39,7 @@ image:
     - docker build --tag "$CI_PROJECT_NAME:ci" .
     - docker save "$CI_PROJECT_NAME:ci" --output image.tar
   artifacts: { paths: [image.tar], expire_in: 1 day }
-
+<% if $ent %>
 scan:
   stage: supply-chain
   needs: [image]
@@ -47,6 +48,20 @@ scan:
     - trivy image --input image.tar --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
     - trivy image --input image.tar --format spdx-json --output sbom.spdx.json
   artifacts: { paths: [sbom.spdx.json] }
+<% end %>
+<%- if $push %>
+# Set REGISTRY_USERNAME and REGISTRY_PASSWORD as protected and masked variables.
+push:
+  stage: supply-chain
+  needs: [verify, image<% if $ent %>, scan<% end %>]
+  image: docker:29
+  services: [docker:29-dind]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - docker load --input image.tar
+    - scripts/ci/push_image.sh docker "$CI_PROJECT_NAME:ci" "$CI_COMMIT_SHA"
+<%- end %>
 <%- else %>
 sbom:
   stage: supply-chain

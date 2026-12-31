@@ -21,7 +21,7 @@ AUTONOMY = <% json .Spec.Tower.Autonomy %>
 SECRET_FILE = re.compile(r"(^|/)(\.env(\.(?!example$)[^/]+)?|[^/]+\.(pem|key|tfstate|tfstate\.[^/]+))$")
 SECRET_DIR = re.compile(r"(^|/)secrets(/|$)")
 GOVERNED = re.compile(
-    r"^(\.claude/|scripts/hooks/|lefthook\.yml$|\.asdlc-manifest\.yaml$|\.github/workflows/|\.gitlab-ci\.yml$|azure-pipelines\.yml$|Jenkinsfile$|\.tekton/)"
+    r"^(\.claude/|scripts/(hooks|ci)/|lefthook\.yml$|\.asdlc-manifest\.yaml$|\.github/workflows/|\.gitlab-ci\.yml$|azure-pipelines\.yml$|Jenkinsfile$|\.tekton/)"
 )
 PRODUCTION = re.compile(r"^infra/(.*/)?prod(uction)?(/|\.)")
 

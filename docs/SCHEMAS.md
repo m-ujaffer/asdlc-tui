@@ -25,6 +25,7 @@ kubernetes:                      # leave it out for the defaults
   platform: generic              # or openshift, gke, eks, aks, none
   delivery: helm                 # or argocd, none
   repo_url: ""                   # clone URL, required for argocd
+registry: ""                     # host and path for the image, such as registry.example.com/team. Empty never pushes
 quality:
   tier: enterprise-prod          # or poc
   ci: github-actions             # or gitlab-ci, azure-devops, jenkins, tekton

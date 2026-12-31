@@ -1,3 +1,4 @@
+<%- $ent := eq .Spec.Quality.Tier "enterprise-prod" %><%- $push := and .V.container (ne .Spec.Registry "") -%>
 name: ci
 on:
   pull_request:
@@ -9,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -38,7 +39,7 @@ jobs:
           done
       - name: Secrets in history
         run: gitleaks git --redact --no-banner .
-<% if eq .Spec.Quality.Tier "enterprise-prod" %>
+<% if or $ent $push %>
   supply-chain:
     needs: verify
     runs-on: ubuntu-24.04
@@ -50,6 +51,8 @@ jobs:
 <%- if .V.container %>
       - name: Build the image
         run: docker build --tag <% .Name %>:ci .
+<%- end %>
+<%- if and .V.container $ent %>
       - name: Scan the image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -58,6 +61,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 <%- end %>
+<%- if $ent %>
       - name: Create the SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -68,11 +72,21 @@ jobs:
 <%- end %>
           format: spdx-json
           artifact-name: sbom.spdx.json
+<%- end %>
+<%- if $push %>
+      # Set both as repository secrets.
+      - name: Push the image
+        if: github.event_name == 'push'
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: scripts/ci/push_image.sh docker <% .Name %>:ci "$GITHUB_SHA"
+<%- end %>
 <% end %>
   # Require only this job in the branch protection rules.
   quality-gate:
     if: always()
-    needs: [verify<% if eq .Spec.Quality.Tier "enterprise-prod" %>, supply-chain<% end %>]
+    needs: [verify<% if or $ent $push %>, supply-chain<% end %>]
     runs-on: ubuntu-24.04
     steps:
       - name: Check the results

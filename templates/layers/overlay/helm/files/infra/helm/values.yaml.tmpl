@@ -1,9 +1,10 @@
 image:
-  repository: registry.example.com/<% .Name %>
+  repository: <% if .Spec.Registry %><% .Spec.Registry %><% else %>registry.example.com<% end %>/<% .Name %>
   # Deploy by digest. The pipeline sets it.
   digest: ""
   tag: "0.1.0"
-# Names of existing registry secrets: [{ name: registry }]
+# Existing secrets for a private registry, as [{ name: registry }]. Create one with
+#   kubectl create secret docker-registry registry --docker-server=... --docker-username=... --docker-password=...
 imagePullSecrets: []
 replicas: <% if eq .Spec.Quality.Tier "poc" %>1<% else %>2<% end %>
 port: <% .V.port %>
