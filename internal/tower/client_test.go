@@ -65,11 +65,12 @@ func TestRegisterErrors(t *testing.T) {
 		"blocked the registration:\n  - no budget": {409, `{"checks":[{"outcome":"fail","message":"no budget"},{"outcome":"pass","message":"fine"}]}`},
 		"HTTP 409: exists":                         {409, `{"error":{"message":"exists"}}`},
 		"Create the team":                          {404, `{"error":{"message":"team not found: x"}}`},
-		"refused the credentials":                  {401, ``},
-		"refused the credentials ":                 {302, ``},
-		"HTTP 422: [map[msg:bad]]":                 {422, `{"detail":[{"msg":"bad"}]}`},
-		"HTTP 500":                                 {500, `<html>`},
-		"invalid agent":                            {200, `[]`},
+		"refused the credentials (HTTP 401). Set CONTROL_TOWER_TOKEN": {401, ``},
+		"(HTTP 403): token lacks scope checks:run. Set":               {403, `{"detail":"token lacks scope checks:run"}`},
+		"refused the credentials ":                                    {302, ``},
+		"HTTP 422: [map[msg:bad]]":                                    {422, `{"detail":[{"msg":"bad"}]}`},
+		"HTTP 500":                                                    {500, `<html>`},
+		"invalid agent":                                               {200, `[]`},
 	} {
 		c, _ := client(t, r.status, r.body, nil)
 		_, err := c.Register(t.Context(), nil)

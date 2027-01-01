@@ -162,7 +162,7 @@ func FromTower(ctx context.Context, api tower.API, dir string) (*Result, error) 
 	}
 	bundle, err := api.Bundle(ctx, m.Policy.Profile)
 	if errors.Is(err, tower.ErrUnsupported) {
-		return nil, fmt.Errorf("%w. docs/CONTROL_TOWER.md describes the bundle route it needs. Run sync without --from-tower to use the templates", err)
+		return nil, fmt.Errorf("%w, or run sync without --from-tower to use the templates", err)
 	}
 	if err != nil {
 		return nil, err
