@@ -150,11 +150,11 @@ func TestNewInteractive(t *testing.T) {
 }
 
 // fakeTower serves the routes that the real tower has, and optionally the
-// proposed ones.
+// newer ones.
 type fakeTower struct {
 	*httptest.Server
 	checks   string
-	proposed bool
+	newer    bool
 	bundle   []byte
 	status   int
 	report   map[string]any
@@ -175,7 +175,7 @@ func newTower(t *testing.T) *fakeTower {
 		_, _ = io.WriteString(w, `{"key":"demo-agent","registration_status":"registered","lifecycle_state":"draft"}`)
 	})
 	mux.HandleFunc("/api/v1/agents/demo-agent/compliance-reports", func(w http.ResponseWriter, r *http.Request) {
-		if !f.proposed {
+		if !f.newer {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
@@ -236,8 +236,8 @@ func TestAudit(t *testing.T) {
 	h.run(ExitError, "no Control Tower URL", "audit", dir, "--report-to-tower")
 
 	t.Setenv("CONTROL_TOWER_URL", tw.URL)
-	h.run(ExitOK, "no route to store this report yet", "audit", dir, "--report-to-tower")
-	tw.proposed, tw.checks = true, `[{"outcome":"warn","message":"no budget","policy_key":"budget"}]`
+	h.run(ExitOK, "no route to store this report", "audit", dir, "--report-to-tower")
+	tw.newer, tw.checks = true, `[{"outcome":"warn","message":"no budget","policy_key":"budget"}]`
 	h.run(ExitOK, "WARN  control-tower/budget", "audit", dir, "--report-to-tower")
 	if tw.report["status"] != "warn" || tw.report["policy_checksum"] == "" {
 		t.Errorf("reported %v", tw.report)

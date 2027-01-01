@@ -28,6 +28,28 @@ jobs:
       - run: make race
       - run: make vuln
 
+  # Installs on a clean machine, where Go is missing or too old.
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        packages: ["", "golang-go"]
+    container: ubuntu:24.04
+    steps:
+      - name: Install what a fresh Ubuntu or WSL has
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: apt-get update -q && apt-get install -qy --no-install-recommends ca-certificates curl git make ${PACKAGES:+"$PACKAGES"}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make install
+      - name: Install again, without another download
+        run: make install | tee again.txt && ! grep Downloading again.txt
+      - run: ~/.local/bin/asdlc-init --version
+
   # Creates the complete stacks and runs their own quality gate.
   generated:
     runs-on: ubuntu-24.04

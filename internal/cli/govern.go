@@ -111,7 +111,7 @@ func (a *App) reportToTower(ctx context.Context, dir string, m *manifest.Manifes
 	r.Settle()
 	err = api.Report(ctx, m.ComponentID, tower.Report{Status: r.Status, PolicyChecksum: m.Policy.Checksum, Findings: r.Findings})
 	if errors.Is(err, tower.ErrUnsupported) {
-		a.warnf("The Control Tower ran its checks, and it has no route to store this report yet. See docs/CONTROL_TOWER.md\n")
+		a.warnf("The Control Tower ran its checks, and it has no route to store this report. Update the Control Tower to keep reports\n")
 		return nil
 	}
 	return err

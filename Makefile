@@ -12,8 +12,8 @@ help: ## List the targets
 build: ## Build bin/asdlc-init
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/asdlc-init ./cmd/asdlc-init
 
-install: ## Install asdlc-init into GOBIN
-	CGO_ENABLED=0 go install -trimpath -ldflags "$(LDFLAGS)" ./cmd/asdlc-init
+install: ## Install asdlc-init for you, and Go if needed
+	VERSION=$(VERSION) sh scripts/install.sh
 
 test: ## Run all tests
 	go test ./...

@@ -54,14 +54,24 @@ var stepTitles = map[step]string{
 	stepResult:         "Result",
 }
 
+// Answers about the system model that are not a path.
+const (
+	noModel    = ""
+	otherModel = "other"
+)
+
 // answers are the values bound to form fields. Text versions of non-text
 // values live here until the step is left.
 type answers struct {
 	spec      spec.Spec
+	source    string // one of the models, or noModel or otherModel
+	models    []string
 	modelRef  string
 	component string
 	owners    string
-	coverage  string
+	hasImages bool // there is a registry to push to
+	strict    int  // coverage for the enterprise tier
+	relaxed   int  // coverage for the other tiers
 	dir       string
 	dirEdited bool
 	git       bool
@@ -69,17 +79,36 @@ type answers struct {
 }
 
 func newAnswers(o Options) *answers {
-	return &answers{
-		spec: o.Spec, modelRef: o.ModelRef, component: o.Component,
-		owners: strings.Join(o.Spec.Repo.CodeOwners, ", "), coverage: strconv.Itoa(o.Spec.Quality.Coverage),
+	a := &answers{
+		spec: o.Spec, models: o.Models, modelRef: o.ModelRef, component: o.Component,
+		owners: strings.Join(o.Spec.Repo.CodeOwners, ", "), hasImages: o.Spec.Registry != "",
+		strict: o.Spec.Quality.Coverage, relaxed: o.Spec.Quality.Coverage,
 		dir: o.Dir, dirEdited: o.Dir != "", git: o.Git,
+	}
+	if o.ModelRef != "" {
+		a.source = otherModel
+	}
+	return a
+}
+
+// commit moves the values that are kept apart into the spec.
+func (a *answers) commit() {
+	a.spec.Repo.CodeOwners = spec.SplitOwners(a.owners)
+	a.spec.Quality.Coverage = a.relaxed
+	if a.spec.Quality.Tier == spec.EnterpriseTier {
+		a.spec.Quality.Coverage = a.strict
+	}
+	if !a.hasImages {
+		a.spec.Registry = ""
 	}
 }
 
-// commit moves the text values into the spec.
-func (a *answers) commit() {
-	a.spec.Repo.CodeOwners = spec.SplitOwners(a.owners)
-	a.spec.Quality.Coverage, _ = strconv.Atoi(a.coverage) // the field validated it
+// model is the chosen path or URL, or empty.
+func (a *answers) model() string {
+	if a.source == otherModel {
+		return strings.TrimSpace(a.modelRef)
+	}
+	return a.source
 }
 
 func options(list []layer.Option) []huh.Option[string] {
@@ -121,17 +150,9 @@ func (w *Wizard) text(path, title, description string, value *string, validate f
 	return huh.NewInput().Title(title).Description(description).Value(value).Validate(validate)
 }
 
-func choose(title, description string, value *string, opts []huh.Option[string]) *huh.Select[string] {
-	// Keep the current answer only while it is still offered.
-	if !slices.ContainsFunc(opts, func(o huh.Option[string]) bool { return o.Value == *value }) && len(opts) > 0 {
-		*value = opts[0].Value
-	}
-	return huh.NewSelect[string]().Title(title).Description(description).Options(opts...).Value(value)
-}
-
 func (w *Wizard) axis(axis, title string, value *string) *huh.Select[string] {
 	selection := w.a.spec.Selection()
-	return choose(title, "", value, options(w.backend.Catalog().Compatible(axis, selection)))
+	return choose(w, title, "", value, options(w.backend.Catalog().Compatible(axis, selection)))
 }
 
 // groups builds the form for a step.
@@ -139,9 +160,20 @@ func (w *Wizard) groups(s step) []*huh.Group {
 	a := w.a
 	switch s {
 	case stepModel:
-		return one(huh.NewInput().Title("System model file or URL").
-			Description("SysML v2 .json, Structurizr .dsl or system-model .yaml. Leave empty to continue without a model.").
-			Placeholder("models/system-model.yaml").Value(&a.modelRef))
+		opts := []huh.Option[string]{huh.NewOption("No, I will answer the questions myself", noModel)}
+		for _, m := range a.models {
+			opts = append(opts, huh.NewOption("Yes, use "+m, m))
+		}
+		opts = append(opts, huh.NewOption("Yes, I will enter a file or URL", otherModel))
+		return []*huh.Group{
+			huh.NewGroup(choose(w, "Do you have a system model?",
+				"A model of your architecture fills in and locks the name, owner and component type. It is optional. Nothing is written until you confirm the preview at the end.", &a.source, opts)),
+			huh.NewGroup(huh.NewInput().Title("System model file or URL").
+				Description("SysML v2 .json, Structurizr .dsl or system-model .yaml. Tab completes a path.").
+				Placeholder("models/system-model.yaml").SuggestionsFunc(func() []string { return modelPaths(a.modelRef) }, &a.modelRef).
+				Value(&a.modelRef).Validate(huh.ValidateNotEmpty())).
+				WithHideFunc(func() bool { return a.source != otherModel }),
+		}
 	case stepModelComponent:
 		var opts []huh.Option[string]
 		for _, c := range w.imported.Model.Components {
@@ -151,7 +183,7 @@ func (w *Wizard) groups(s step) []*huh.Group {
 			}
 			opts = append(opts, huh.NewOption(label, c.ID))
 		}
-		return one(choose("Which component is this repository for?",
+		return one(choose(w, "Which component is this repository for?",
 			fmt.Sprintf("From %s, version %s", w.imported.Model.ID, w.imported.Model.Version), &a.component, opts))
 	case stepIdentity:
 		r := &a.spec.Repo
@@ -166,7 +198,9 @@ func (w *Wizard) groups(s step) []*huh.Group {
 			huh.NewGroup(
 				w.text("repo.architect", "Solution Architect", "Approves governed paths: @user, @org/team or email", &r.Architect, spec.ValidateOwner),
 				huh.NewInput().Title("Code owners").Description("Separate several with commas").Value(&a.owners).Validate(spec.ValidateOwners),
-				choose("License", "", &r.License, plain(spec.Licenses, nil)),
+			),
+			huh.NewGroup(
+				choose(w, "License", "", &r.License, plain(spec.Licenses, nil)),
 			),
 		}
 	case stepComponent:
@@ -174,13 +208,13 @@ func (w *Wizard) groups(s step) []*huh.Group {
 			return one(locked("Component type", a.spec.Component).Next(true).NextLabel("Continue"))
 		}
 		// Later answers depend on this one, so they do not limit it.
-		return one(choose("What are you building?", "", &a.spec.Component, options(w.backend.Catalog().Options(spec.AxisComponent))))
+		return one(choose(w, "What are you building?", "", &a.spec.Component, options(w.backend.Catalog().Options(spec.AxisComponent))))
 	case stepLanguage:
 		opts := w.backend.Catalog().Compatible(spec.AxisLanguage, map[string]string{spec.AxisComponent: a.spec.Component})
 		for i := range opts {
 			w.markStarter(&opts[i], opts[i].Value, w.backend.Catalog().DefaultFramework(a.spec.Component, opts[i].Value))
 		}
-		return one(choose("Language and toolchain", "[starter] gives governance, tooling and a minimal app. The others give a complete app.", &a.spec.Language, options(opts)))
+		return one(choose(w, "Language and toolchain", "[starter] gives governance, tooling and a minimal app. The others give a complete app.", &a.spec.Language, options(opts)))
 	case stepFramework:
 		opts := w.frameworks()
 		if a.spec.Framework == "" {
@@ -189,18 +223,20 @@ func (w *Wizard) groups(s step) []*huh.Group {
 		for i := range opts {
 			w.markStarter(&opts[i], a.spec.Language, opts[i].Value)
 		}
-		return one(choose("Framework", "", &a.spec.Framework, options(opts)))
+		return one(choose(w, "Framework", "", &a.spec.Framework, options(opts)))
 	case stepRuntime:
 		// The Kubernetes answers depend on this one, so they do not limit it.
 		selection := a.spec.Selection()
 		selection[spec.AxisPlatform], selection[spec.AxisDelivery] = "", ""
-		return one(choose("Where will it run?", "", &a.spec.Runtime, options(w.backend.Catalog().Compatible(spec.AxisRuntime, selection))))
+		return one(choose(w, "Where will it run?", "", &a.spec.Runtime, options(w.backend.Catalog().Compatible(spec.AxisRuntime, selection))))
 	case stepKubernetes:
 		k := &a.spec.Kubernetes
 		return []*huh.Group{
 			huh.NewGroup(
-				choose("Which Kubernetes platform?", "The Helm chart is the same. The platform sets its values", &k.Platform, options(w.cluster(spec.AxisPlatform))),
-				choose("How is it deployed?", "", &k.Delivery, options(w.cluster(spec.AxisDelivery))),
+				choose(w, "Which Kubernetes platform?", "The Helm chart is the same. The platform sets its values", &k.Platform, options(w.cluster(spec.AxisPlatform))),
+			),
+			huh.NewGroup(
+				choose(w, "How is it deployed?", "", &k.Delivery, options(w.cluster(spec.AxisDelivery))),
 			),
 			huh.NewGroup(
 				huh.NewInput().Title("Git address of this repository").Description("Argo CD reads the chart from it").
@@ -208,28 +244,38 @@ func (w *Wizard) groups(s step) []*huh.Group {
 			).WithHideFunc(func() bool { return k.Delivery != spec.DeliveryArgoCD }),
 		}
 	case stepRegistry:
-		return one(
-			huh.NewInput().Title("Container registry").Description("Host and path. CI adds the image name "+a.spec.Repo.Name+". Leave empty to build without pushing.").
-				Placeholder("registry.example.com/team").Value(&a.spec.Registry).Validate(spec.ValidateRegistry),
-			huh.NewNote().Title("Any registry works").Description("Oracle: ocir.REGION.oci.oraclecloud.com/NAMESPACE\nGoogle: REGION-docker.pkg.dev/PROJECT/REPOSITORY\nGitHub: ghcr.io/ORGANIZATION\n\nThe login goes into the secrets of your CI system, never into the repository."),
-		)
+		return []*huh.Group{
+			huh.NewGroup(w.yesNo("Do you have a container registry?", "CI pushes the image there after a merge. Any registry works", &a.hasImages,
+				"Yes, I will enter its address", "Not yet, build the image without pushing it")),
+			huh.NewGroup(
+				huh.NewInput().Title("Container registry").Description("Host and path. CI adds the image name "+a.spec.Repo.Name).
+					Placeholder("registry.example.com/team").Value(&a.spec.Registry).Validate(validateAddress),
+				huh.NewNote().Title("Examples").Description("Oracle: ocir.REGION.oci.oraclecloud.com/NAMESPACE\nGoogle: REGION-docker.pkg.dev/PROJECT/REPOSITORY\nGitHub: ghcr.io/ORGANIZATION\n\nThe login goes into the secrets of your CI system, never into the repository."),
+			).WithHideFunc(func() bool { return !a.hasImages }),
+		}
 	case stepHarness:
 		var opts []huh.Option[string]
 		for _, h := range harness.All {
 			opts = append(opts, huh.NewOption(h.Title+": "+h.Description, h.ID))
 		}
-		return one(huh.NewMultiSelect[string]().Title("Which coding agents will work in this repository?").
-			Description("Space selects. Each one gets the same rules, skills and guardrail hooks.").
-			Options(opts...).Height(len(opts) + 3).Value(&a.spec.Harnesses).Validate(spec.ValidateHarnesses))
+		f := huh.NewMultiSelect[string]().Title("Which coding agents will work in this repository?").
+			Description("Choose one or more. Each one gets the same rules, skills and guardrail hooks.").
+			Options(numbered(opts)...).Height(len(opts) + 3).Value(&a.spec.Harnesses).Validate(spec.ValidateHarnesses)
+		w.choices[f] = len(opts)
+		return one(f)
 	case stepQuality:
 		q := &a.spec.Quality
-		return one(
-			w.axis(spec.AxisTier, "Strictness", &q.Tier),
-			huh.NewInput().Title("Minimum test coverage").Description("Percent. enterprise-prod needs at least 80").
-				Value(&a.coverage).Validate(func(v string) error { return validateCoverage(q.Tier, v) }),
-			w.axis(spec.AxisCI, "CI provider", &q.CI),
-			huh.NewConfirm().Title("Add OpenTelemetry tracing, metrics and JSON logs?").Affirmative("Yes").Negative("No").Value(&q.Observability),
-		)
+		enterprise := func() bool { return q.Tier == spec.EnterpriseTier }
+		coverage := func(value *int, atLeast int) *huh.Select[int] {
+			return choose(w, "Minimum test coverage", "CI fails below it", value, percentages(*value, atLeast))
+		}
+		return []*huh.Group{
+			huh.NewGroup(w.axis(spec.AxisTier, "Strictness", &q.Tier)),
+			huh.NewGroup(coverage(&a.strict, spec.EnterpriseCoverage)).WithHideFunc(func() bool { return !enterprise() }),
+			huh.NewGroup(coverage(&a.relaxed, 0)).WithHideFunc(enterprise),
+			huh.NewGroup(w.axis(spec.AxisCI, "CI provider", &q.CI)),
+			huh.NewGroup(w.yesNo("Add OpenTelemetry tracing, metrics and JSON logs?", "", &q.Observability, "Yes", "No")),
+		}
 	case stepTower:
 		t := &a.spec.Tower
 		connected := func() bool { return t.Mode != spec.TowerConnected }
@@ -243,10 +289,16 @@ func (w *Wizard) groups(s step) []*huh.Group {
 					Value(&a.spec.Repo.OwnerEmail).Validate(func(v string) error { return spec.ValidateEmail(t.Mode, v) }),
 			).WithHideFunc(connected),
 			huh.NewGroup(
-				choose("Fleet environment", "", &t.Environment, plain(spec.Environments, nil)),
-				choose("Governance tier", "The risk tier the Control Tower applies", &t.RiskTier, plain(spec.RiskTiers, nil)),
-				choose("Policy profile", "", &t.PolicyProfile, plain(profiles(t.PolicyProfile), nil)),
-				choose("Autonomy level", "What agents may do without a person", &t.Autonomy, plain(spec.Autonomies, map[string]string{
+				choose(w, "Fleet environment", "", &t.Environment, plain(spec.Environments, nil)),
+			),
+			huh.NewGroup(
+				choose(w, "Governance tier", "The risk tier the Control Tower applies", &t.RiskTier, plain(spec.RiskTiers, nil)),
+			),
+			huh.NewGroup(
+				choose(w, "Policy profile", "", &t.PolicyProfile, plain(profiles(t.PolicyProfile), nil)),
+			),
+			huh.NewGroup(
+				choose(w, "Autonomy level", "What agents may do without a person", &t.Autonomy, plain(spec.Autonomies, map[string]string{
 					"supervised":         "a person approves each action",
 					"bounded-autonomous": "runs alone inside its budget and scope",
 					"read-only":          "never changes anything",
@@ -264,11 +316,11 @@ func (w *Wizard) groups(s step) []*huh.Group {
 				}
 				return w.backend.CheckTarget(v)
 			}),
-			huh.NewConfirm().Title("Create the Git repository and install the hooks?").Affirmative("Yes").Negative("No").Value(&a.git),
+			w.yesNo("Create the Git repository and install the hooks?", "", &a.git, "Yes", "No"),
 		}
 		if a.spec.Tower.Mode == spec.TowerConnected {
-			fields = append(fields, huh.NewConfirm().Title("Register it with the Control Tower now?").
-				Description(w.towerStatus()).Affirmative("Yes").Negative("Later").Value(&a.register))
+			fields = append(fields, w.yesNo("Register it with the Control Tower now?",
+				w.towerStatus(), &a.register, "Yes", "Later, with asdlc-init register"))
 		}
 		return one(fields...)
 	}
@@ -291,12 +343,28 @@ func profiles(current string) []string {
 	return append([]string{current}, spec.Policies...)
 }
 
-func validateCoverage(tier, v string) error {
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		return fmt.Errorf("use a whole number")
+// percentages offers the usual coverage gates, and keeps another one from
+// --config when it is high enough.
+func percentages(current, atLeast int) []huh.Option[int] {
+	values := []int{50, 60, 70, 80, 90, 100}
+	if !slices.Contains(values, current) {
+		values = append(values, current)
+		slices.Sort(values)
 	}
-	return spec.ValidateCoverage(tier, n)
+	var out []huh.Option[int]
+	for _, v := range values {
+		if v >= atLeast {
+			out = append(out, huh.NewOption(strconv.Itoa(v)+" percent", v))
+		}
+	}
+	return out
+}
+
+func validateAddress(v string) error {
+	if err := spec.ValidateText(v); err != nil {
+		return err
+	}
+	return spec.ValidateRegistry(v)
 }
 
 func (w *Wizard) frameworks() []layer.Option {

@@ -35,6 +35,7 @@ type CreateOptions struct {
 type Options struct {
 	Spec      spec.Spec
 	ModelRef  string
+	Models    []string // models found on disk, offered as choices
 	Component string
 	Dir       string
 	Git       bool

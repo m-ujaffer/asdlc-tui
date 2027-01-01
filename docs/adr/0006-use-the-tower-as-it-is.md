@@ -8,7 +8,7 @@ The Agent Control Tower already exists. An earlier draft of this project defined
 
 ## Decision
 
-`control-tower.yaml` uses the tower's own manifest format, and every command and generated service uses the routes the tower has. Missing parts are written down in `CONTROL_TOWER.md` as gaps, with what `asdlc-init` needs. The client already calls the proposed routes and explains when they are absent.
+`control-tower.yaml` uses the tower's own manifest format, and every command and generated service uses the routes the tower has. Missing parts are written down in `CONTROL_TOWER.md` as gaps, with what `asdlc-init` needs. The client explains when an older tower does not have a route.
 
 ## Consequences
 

@@ -8,12 +8,14 @@ A new repository comes with a harness for the coding agents your team uses (rule
 
 ## Install
 
-You need Go 1.26 or newer to build from source:
+On Linux, macOS or WSL:
 
 ```
 git clone https://github.com/m-ujaffer/asdlc-tui.git && cd asdlc-tui
 make install
 ```
+
+This builds the program and puts it in `~/.local/bin`, without root access. If Go is missing or older than 1.26, it first downloads Go, checks the published checksum, and keeps it in `~/.local/share/asdlc-init`, apart from any Go you have. Without `make`, run `sh scripts/install.sh`. On Windows outside WSL, install Go from [go.dev](https://go.dev/dl/) and run `go install ./cmd/asdlc-init`.
 
 A tag such as `v0.1.0` starts the release workflow, which publishes binaries for Linux, macOS and Windows. Generated repositories download `asdlc-init` from that release in CI and in the dev container.
 

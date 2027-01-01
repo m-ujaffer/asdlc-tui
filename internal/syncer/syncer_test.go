@@ -222,10 +222,10 @@ func TestFromTowerErrors(t *testing.T) {
 	dir := testkit.Repo(t, e, testkit.Spec())
 	good := map[string]string{"SECURITY.md": "x"}
 	for want, a := range map[string]api{
-		"docs/CONTROL_TOWER.md":   {err: tower.ErrUnsupported},
-		"offline":                 {err: errors.New("offline")},
-		"governance bundle: gzip": {bundle: tower.Bundle{Archive: []byte("plain text, not gzip")}},
-		"not a governance file":   bundle(t, map[string]string{"src/core/app.py": "x"}),
+		"Update the Control Tower": {err: tower.ErrUnsupported},
+		"offline":                  {err: errors.New("offline")},
+		"governance bundle: gzip":  {bundle: tower.Bundle{Archive: []byte("plain text, not gzip")}},
+		"not a governance file":    bundle(t, map[string]string{"src/core/app.py": "x"}),
 	} {
 		_, err := syncer.FromTower(t.Context(), a, dir)
 		wantError(t, err, want)

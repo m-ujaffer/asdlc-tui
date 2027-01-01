@@ -7,11 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -151,7 +153,7 @@ func (d *driver) release() {
 
 var keys = map[string]rune{
 	"enter": tea.KeyEnter, "esc": tea.KeyEscape, "up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
-	"pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "home": tea.KeyHome, "end": tea.KeyEnd, "space": tea.KeySpace,
+	"pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "home": tea.KeyHome, "end": tea.KeyEnd, "space": tea.KeySpace, "tab": tea.KeyTab,
 }
 
 func (d *driver) key(names ...string) {
@@ -221,6 +223,17 @@ func (d *driver) toPreview() {
 	d.at(stepPreview)
 }
 
+// useModel answers the first step with a path or URL.
+func (d *driver) useModel(ref string) {
+	d.t.Helper()
+	d.at(stepModel)
+	for !strings.Contains(d.screen(), "> "+strconv.Itoa(len(d.w.a.models)+2)+". Yes, I will enter") {
+		d.key("down")
+	}
+	d.key("enter")
+	d.fill(ref)
+}
+
 func start() Options { return Options{Spec: spec.Default(), Git: true} }
 
 func TestWizardCreatesRepository(t *testing.T) {
@@ -232,7 +245,7 @@ func TestWizardCreatesRepository(t *testing.T) {
 	o := start()
 	o.Spec.Component = "api-service"
 	drive(t, b, o, func(d *driver) {
-		d.sees("Step 1 of 14: System model", "Leave empty to")
+		d.sees("Step 1 of 14: System model", "1. No, I will answer", "2. Yes, I will enter", "1-2 or ↑/↓ choose")
 		d.key("enter")
 		d.identity()
 		d.sees("What are you building?")
@@ -246,31 +259,35 @@ func TestWizardCreatesRepository(t *testing.T) {
 		d.at(stepRuntime)
 		d.key("enter")
 		d.at(stepKubernetes)
-		d.sees("Any Kubernetes", "Red Hat OpenShift", "Google GKE", "Amazon EKS", "Azure AKS", "Argo CD")
-		d.key("enter", "enter")
+		d.sees("Any Kubernetes", "Red Hat OpenShift", "Google GKE", "Amazon EKS", "Azure AKS")
+		d.key("enter")
+		d.sees("Argo CD")
+		d.key("enter")
 		d.at(stepRegistry)
-		d.sees("Any registry works", "Leave empty")
+		d.sees("Any registry works", "1. Yes", "> 2. Not yet")
+		d.key("1", "enter")
+		d.fill("")
+		d.sees("a value is required")
 		d.fill("https://registry.example.com")
 		d.sees("without https://")
 		d.fill("ocir.me-jeddah-1.oci.oraclecloud.com/acme/team")
 		d.at(stepHarness)
-		d.sees("Claude Code", "OpenCode: open source", "Codex", "GitHub Copilot", "Gemini CLI", "Grok Build: formerly Cursor")
+		d.sees("1. Claude Code", "2. OpenCode: open source", "3. Codex", "1-6 or space select", "GitHub Copilot", "Gemini CLI", "Grok Build: formerly Cursor")
 		d.key("space", "enter")
 		d.sees("choose at least one coding agent")
-		d.key("down", "space", "down", "space", "enter")
+		d.key("2", "3", "enter")
 		d.at(stepQuality)
 		d.key("enter")
-		d.fill("40")
-		d.sees("needs at least 80")
-		d.fill("many")
-		d.sees("use a whole number")
-		d.fill("90")
-		d.key("enter", "enter")
+		d.sees("1. 80 percent", "2. 90 percent", "3. 100 percent", "1-3 or")
+		if strings.Contains(d.screen(), "70 percent") {
+			t.Error("a gate below the enterprise minimum is offered")
+		}
+		d.key("2", "enter", "enter", "enter")
 		d.at(stepTower)
 		d.key("enter")                            // mode
 		d.key("enter", "enter", "enter", "enter") // environment, tier, profile, autonomy
 		d.at(stepOutput)
-		d.key("enter", "left", "enter")
+		d.key("enter", "2", "enter")
 		d.at(stepPreview)
 		d.sees("Nothing is written yet", "enter create")
 		if len(b.created) != 0 {
@@ -298,7 +315,7 @@ func TestWizardCreatesRepository(t *testing.T) {
 
 func TestModelLocksFields(t *testing.T) {
 	drive(t, newBackend(t), start(), func(d *driver) {
-		d.fill(examplePath)
+		d.useModel(examplePath)
 		d.at(stepModelComponent)
 		d.sees("payments-platform, version 2.3.0", "FraudAgent: Scores card payments", "Model component")
 		d.key("enter")
@@ -324,13 +341,13 @@ func TestModelLocksFields(t *testing.T) {
 		d.at(stepModelComponent)
 		d.key("esc")
 		d.at(stepModel)
-		d.key("enter")
+		d.key("enter", "enter")
 		d.at(stepModelComponent)
 		if d.backend.imports != 1 {
 			t.Errorf("the model was read %d times", d.backend.imports)
 		}
 		d.key("esc")
-		d.fill("")
+		d.key("1", "enter")
 		d.at(stepIdentity)
 		if len(d.w.locks) != 0 {
 			t.Errorf("fields stay locked without a model: %v", d.w.locks)
@@ -351,7 +368,7 @@ func TestModelErrorReturnsToTheField(t *testing.T) {
 	b := newBackend(t)
 	b.importErr = errors.New("no such model")
 	drive(t, b, start(), func(d *driver) {
-		d.fill("missing.yaml")
+		d.useModel("missing.yaml")
 		d.at(stepModel)
 		d.sees("Problem: no such model")
 		b.importErr = nil
@@ -363,7 +380,7 @@ func TestModelErrorReturnsToTheField(t *testing.T) {
 func TestBusyStateIgnoresKeys(t *testing.T) {
 	drive(t, newBackend(t), start(), func(d *driver) {
 		d.hold = true
-		d.fill(examplePath)
+		d.useModel(examplePath)
 		d.sees("Reading the model ...", "ctrl+c quit")
 		d.key("x", "esc")
 		d.send(struct{}{})
@@ -382,8 +399,8 @@ func TestLeaving(t *testing.T) {
 		if d.quit {
 			t.Fatal("Stay left the wizard")
 		}
-		d.sees("System model file or URL")
-		d.key("esc", "left", "enter")
+		d.sees("Do you have a system model?")
+		d.key("esc", "1", "enter")
 		if !d.quit {
 			t.Fatal("Leave did not leave the wizard")
 		}
@@ -523,9 +540,10 @@ func TestConnectedTower(t *testing.T) {
 		d.fill("https://tower.example.com", "nobody")
 		d.sees("needs an accountable owner")
 		d.fill("owner@example.com")
-		d.sees("acme-custom")
+		d.key("enter", "enter")
+		d.sees("> 1. acme-custom")
 		d.hold = true
-		d.key("enter", "enter", "enter", "enter")
+		d.key("enter", "enter")
 		d.at(stepOutput)
 		d.sees("Register it with the Control Tower now?", "Checking the connection")
 		d.release()
@@ -534,7 +552,7 @@ func TestConnectedTower(t *testing.T) {
 		if d.w.probeErr != nil {
 			t.Error("the answer for an older URL was used")
 		}
-		d.key("enter", "enter", "left", "enter")
+		d.key("enter", "enter", "1", "enter")
 		d.at(stepPreview)
 		d.send(probedMsg{url: "https://tower.example.com", err: errors.New("late")})
 		d.at(stepPreview)
@@ -739,5 +757,108 @@ value: acme
 			d.key("enter")
 		}
 		d.sees("Acme cloud (plugin acme)")
+	})
+}
+
+func TestModelsOnDiskAreOffered(t *testing.T) {
+	o := start()
+	o.Models = []string{"missing.yaml", examplePath}
+	drive(t, newBackend(t), o, func(d *driver) {
+		d.sees("2. Yes, use missing.yaml", "3. Yes, use "+examplePath, "4. Yes, I will enter a file or URL")
+		d.key("2", "enter")
+		d.at(stepModel)
+		d.sees("Problem: read model", "> 2. Yes, use missing.yaml")
+		d.key("3", "enter")
+		d.at(stepModelComponent)
+		d.sees("2. AnalystConsole")
+	})
+}
+
+func TestModelPathIsCompleted(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, f := range []string{"models/.hidden.yaml", "models/notes.txt", "models/payments.yaml"} {
+		if err := os.MkdirAll(filepath.Dir(f), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(f, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drive(t, newBackend(t), start(), func(d *driver) {
+		d.key("2", "enter", "mo", "tab")
+		if d.w.a.modelRef != "models/" {
+			t.Fatalf("completed to %q", d.w.a.modelRef)
+		}
+		d.key("p", "tab")
+		if d.w.a.modelRef != "models/payments.yaml" {
+			t.Errorf("completed to %q", d.w.a.modelRef)
+		}
+		d.sees("esc back")
+		if strings.Contains(d.screen(), "choose   ") {
+			t.Error("a text field shows the keys of a list")
+		}
+	})
+}
+
+func TestEscapeGoesToThePreviousQuestion(t *testing.T) {
+	drive(t, newBackend(t), start(), func(d *driver) {
+		d.key("2", "enter", "enter")
+		d.sees("System model file or URL")
+		d.key("esc")
+		d.sees("Do you have a system model?")
+		d.key("esc")
+		d.sees("Leave the wizard?")
+	})
+}
+
+// Every list must show a number for each choice, and the number must pick it.
+func TestNumbersPickChoices(t *testing.T) {
+	w := New(t.Context(), newBackend(t), start())
+	value := 0
+	var opts []huh.Option[int]
+	for i := range 12 {
+		opts = append(opts, huh.NewOption("choice", i+1))
+	}
+	w.form = w.newForm(huh.NewGroup(choose(w, "Pick", "", &value, opts)))
+	w.form.Init()
+	for _, c := range []struct {
+		keys string
+		want int
+	}{{"3", 3}, {"12", 12}, {"13", 3}, {"0", 3}, {"10", 10}, {"x2", 2}} {
+		w.pick(tea.KeyPressMsg{Code: 'x', Text: "x"}) // ends the number before
+		for _, r := range c.keys {
+			w.pick(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		if value != c.want {
+			t.Errorf("%s picked %d, want %d", c.keys, value, c.want)
+		}
+	}
+}
+
+func TestCoverageFollowsTheTier(t *testing.T) {
+	o := start()
+	o.Spec.Quality.Coverage = 85
+	drive(t, newBackend(t), o, func(d *driver) {
+		d.key("enter")
+		d.identity()
+		for d.w.step < stepQuality {
+			d.key("enter")
+		}
+		d.key("enter")
+		d.sees("1. 80 percent", "> 2. 85 percent")
+		d.key("esc")
+		for d.w.step < stepQuality {
+			d.key("enter")
+		}
+		d.key("2", "enter")
+		if d.w.a.spec.Quality.Tier == spec.EnterpriseTier {
+			t.Fatal("the tier did not change")
+		}
+		d.sees("1. 50 percent", "> 5. 85 percent")
+		d.key("1", "enter", "enter", "enter")
+		d.at(stepTower)
+		if got := d.w.a.spec.Quality.Coverage; got != 50 {
+			t.Errorf("coverage is %d", got)
+		}
 	})
 }

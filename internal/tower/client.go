@@ -1,5 +1,5 @@
 // Package tower is the client for the Agent Control Tower. docs/CONTROL_TOWER.md
-// says which routes exist today and which are proposed.
+// lists the routes it uses.
 package tower
 
 import (
@@ -20,9 +20,9 @@ import (
 	"github.com/m-ujaffer/asdlc-tui/internal/spec"
 )
 
-// ErrUnsupported means the tower does not have the route. Reporting and
-// bundles are proposed additions, so callers explain this case.
-var ErrUnsupported = errors.New("this Control Tower does not offer that route yet")
+// ErrUnsupported means the tower does not have the route. A tower from before
+// January 2027 has no reports and bundles, so callers explain this case.
+var ErrUnsupported = errors.New("this Control Tower does not offer that route. Update the Control Tower")
 
 const maxResponse = 64 << 20
 
@@ -167,7 +167,14 @@ func (r *response) fail() error {
 	_ = json.Unmarshal(r.body, &body) // a body that is not JSON gives the plain status
 	switch {
 	case r.status == http.StatusUnauthorized || r.status == http.StatusForbidden || r.status/100 == 3:
-		return fmt.Errorf("the Control Tower refused the credentials (HTTP %d). Its API accepts browser sessions only while OIDC is on. See docs/CONTROL_TOWER.md", r.status)
+		reason := body.Error.Message
+		if reason == "" && body.Detail != nil {
+			reason = fmt.Sprint(body.Detail)
+		}
+		if reason != "" {
+			reason = ": " + reason
+		}
+		return fmt.Errorf("the Control Tower refused the credentials (HTTP %d)%s. Set CONTROL_TOWER_TOKEN to a token from its /admin/tokens page. docs/CONTROL_TOWER.md lists the scopes", r.status, reason)
 	case r.status == http.StatusMethodNotAllowed || (r.status == http.StatusNotFound && body.Detail == "Not Found"):
 		return ErrUnsupported
 	case body.Error.Message != "":
@@ -249,7 +256,7 @@ func (c *Client) Check(ctx context.Context, manifest []byte) ([]CheckResult, err
 	return out, c.json(ctx, http.MethodPost, "/api/v1/checks", "text/yaml", manifest, &out)
 }
 
-// Report stores the compliance posture. Proposed route.
+// Report stores the compliance posture.
 func (c *Client) Report(ctx context.Context, key string, rep Report) error {
 	body, _ := json.Marshal(rep) // plain strings always encode
 	r, err := c.do(ctx, http.MethodPost, "/api/v1/agents/"+url.PathEscape(key)+"/compliance-reports", "application/json", body)
@@ -259,7 +266,7 @@ func (c *Client) Report(ctx context.Context, key string, rep Report) error {
 	return r.fail()
 }
 
-// Bundle downloads approved governance files. Proposed route.
+// Bundle downloads approved governance files.
 func (c *Client) Bundle(ctx context.Context, profile string) (Bundle, error) {
 	r, err := c.do(ctx, http.MethodGet, "/api/v1/governance/bundles/"+url.PathEscape(profile), "", nil)
 	if err != nil {
