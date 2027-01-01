@@ -41,7 +41,7 @@ jobs:
       - name: Install what a fresh Ubuntu or WSL has
         env:
           PACKAGES: ${{ matrix.packages }}
-        run: apt-get update -q && apt-get install -qy --no-install-recommends ca-certificates curl git make $PACKAGES
+        run: apt-get update -q && apt-get install -qy --no-install-recommends ca-certificates curl git make ${PACKAGES:+"$PACKAGES"}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
