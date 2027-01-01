@@ -42,7 +42,7 @@ var All = []Harness{
 	{OpenCode, "OpenCode", "open source, works with most models, local ones included", ".opencode", ".opencode/opencode.json"},
 	{Codex, "Codex", "OpenAI, open source CLI", ".codex", ".codex/hooks.json"},
 	{Copilot, "GitHub Copilot", "CLI and cloud agent", ".github", ".github/hooks/asdlc.json"},
-	{Gemini, "Gemini CLI", "Google, open source, needs an API key or an enterprise license", ".gemini", ".gemini/settings.json"},
+	{Gemini, "Gemini CLI", "Google, open source, with an API key or a license", ".gemini", ".gemini/settings.json"},
 	{GrokBuild, "Grok Build", "formerly Cursor", ".grok", ".grok/hooks/asdlc.json"},
 }
 

@@ -56,6 +56,8 @@ type Wizard struct {
 	err     error
 	quit    *huh.Form // asks before leaving
 	sure    bool
+	choices map[huh.Field]int // number of options of each list on screen
+	typed   int               // the choice number typed so far
 
 	imported *model.Imported
 	loaded   string // the reference behind imported
@@ -75,7 +77,7 @@ type Wizard struct {
 // New builds the wizard.
 func New(ctx context.Context, b Backend, o Options) *Wizard {
 	return &Wizard{
-		ctx: ctx, backend: b, a: newAnswers(o), locks: spec.Locks{},
+		ctx: ctx, backend: b, a: newAnswers(o), locks: spec.Locks{}, choices: map[huh.Field]int{},
 		styles: newStyles(true), width: 80, height: 24,
 	}
 }
@@ -111,13 +113,19 @@ func (w *Wizard) contentHeight() int { return max(4, w.height-chromeHeight) }
 func (w *Wizard) newForm(groups ...*huh.Group) *huh.Form {
 	keys := huh.NewDefaultKeyMap()
 	keys.Select.Filter.SetEnabled(false)
+	keys.MultiSelect.Filter.SetEnabled(false)
+	if w.step == stepModel {
+		keys.Input.Next.SetKeys("enter")
+		keys.Input.AcceptSuggestion.SetKeys("tab")
+	}
 	return huh.NewForm(groups...).WithKeyMap(keys).WithTheme(formTheme(w.styles)).
 		WithShowHelp(false).WithWidth(min(100, w.contentWidth())).WithHeight(w.contentHeight())
 }
 
 // enter shows a form step.
 func (w *Wizard) enter(s step) tea.Cmd {
-	w.step, w.err = s, nil
+	w.step, w.err, w.typed = s, nil, 0
+	clear(w.choices)
 	w.form = w.newForm(w.groups(s)...)
 	return w.form.Init()
 }
@@ -134,12 +142,18 @@ func (w *Wizard) forward() tea.Cmd {
 	return w.enter(next)
 }
 
-// back goes to the previous step, or asks before leaving the first one.
+// back goes to the previous question or step, or asks before leaving the
+// first one.
 func (w *Wizard) back() tea.Cmd {
+	before := w.form.GetFocusedField()
+	w.form.Update(tea.KeyPressMsg{Code: tea.KeyEscape}) // clears an error, which would hold the form
+	if cmd := w.form.PrevGroup(); w.form.GetFocusedField() != before {
+		return cmd
+	}
 	if w.step == stepModel {
 		w.sure = false
-		w.quit = w.newForm(huh.NewGroup(huh.NewConfirm().Title("Leave the wizard?").
-			Description("Nothing has been written.").Affirmative("Leave").Negative("Stay").Value(&w.sure)))
+		w.quit = w.newForm(huh.NewGroup(w.yesNo("Leave the wizard?",
+			"Nothing has been written.", &w.sure, "Yes, leave", "No, stay")))
 		return w.quit.Init()
 	}
 	prev := w.step - 1
@@ -186,7 +200,7 @@ func hasOption(w *Wizard, framework string) bool {
 }
 
 func (w *Wizard) startImport() tea.Cmd {
-	ref := strings.TrimSpace(w.a.modelRef)
+	ref := w.a.model()
 	if ref == "" {
 		w.imported, w.loaded, w.binding, w.locks = nil, "", nil, spec.Locks{}
 		return w.forward()
@@ -273,6 +287,9 @@ func (w *Wizard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.busy != "" {
 			return w, nil // the running step decides what comes next
 		}
+		if w.step < stepPreview && w.pick(msg) {
+			return w, nil
+		}
 		if w.quit != nil {
 			break
 		}
@@ -294,9 +311,12 @@ func (w *Wizard) onImported(msg importedMsg) tea.Cmd {
 	if msg.err != nil {
 		cmd := w.enter(stepModel)
 		w.err = msg.err
+		if w.a.source == otherModel {
+			return tea.Sequence(cmd, huh.NextField) // straight to the path to correct
+		}
 		return cmd
 	}
-	w.imported, w.loaded = msg.model, strings.TrimSpace(w.a.modelRef)
+	w.imported, w.loaded = msg.model, w.a.model()
 	if _, err := w.imported.Model.Find(w.a.component); err == nil {
 		// --component already answers the next question.
 		w.step = stepModelComponent
@@ -472,8 +492,6 @@ func NextSteps(dir string) string {
 
 func (w *Wizard) footer() string {
 	switch {
-	case w.quit != nil:
-		return "←/→ choose   enter confirm"
 	case w.busy != "":
 		return "ctrl+c quit"
 	case w.step == stepResult:
@@ -483,5 +501,16 @@ func (w *Wizard) footer() string {
 	case w.step == stepPreview:
 		return "↑/↓ move   space open file   enter create   esc back   ctrl+c quit"
 	}
-	return "enter next   shift+tab previous field   ↑/↓ choose   esc back   ctrl+c quit"
+	help := "enter next   esc back   ctrl+c quit"
+	if w.quit != nil {
+		help = "enter confirm"
+	}
+	f, count := w.focused()
+	if count == 0 {
+		return help
+	}
+	if _, ok := f.(*huh.MultiSelect[string]); ok {
+		return fmt.Sprintf("1-%d or space select   ↑/↓ move   ", count) + help
+	}
+	return fmt.Sprintf("1-%d or ↑/↓ choose   ", count) + help
 }

@@ -120,7 +120,7 @@ func (a *App) runNew(ctx context.Context, f newFlags) error {
 	defer done()
 	b := backend{a, e}
 	if !headless {
-		o, err := a.Wizard(ctx, b, tui.Options{Spec: s, ModelRef: f.model, Component: f.component, Dir: f.output, Git: !f.noGit})
+		o, err := a.Wizard(ctx, b, tui.Options{Spec: s, ModelRef: f.model, Models: model.Discover("."), Component: f.component, Dir: f.output, Git: !f.noGit})
 		if err != nil {
 			return err
 		}
