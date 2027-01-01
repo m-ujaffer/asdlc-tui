@@ -91,9 +91,10 @@ fi
 echo "Building asdlc-init $version with $(cd / && GOTOOLCHAIN=local "$go" env GOVERSION)"
 mkdir -p "$bindir"
 bindir=$(cd "$bindir" && pwd)
-# GOROOT of another Go would mix two versions.
+# GOROOT of another Go would mix two versions. Git refuses a checkout that
+# another user owns, as on a Windows drive in WSL, and the build needs no Git.
 (cd "$root" && unset GOROOT && CGO_ENABLED=0 GOTOOLCHAIN=local GOOS='' GOARCH='' \
-	"$go" build -trimpath -ldflags "-s -w -X main.version=$version" -o "$bindir/asdlc-init" ./cmd/asdlc-init)
+	"$go" build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$version" -o "$bindir/asdlc-init" ./cmd/asdlc-init)
 echo "Installed $bindir/asdlc-init"
 
 found=$(command -v asdlc-init || true)
